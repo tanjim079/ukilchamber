@@ -286,7 +286,7 @@ const Profile = () => {
                         if (b.status === "rejected") bgClass = "bg-red-100 text-red-700";
 
                         const createdStr = (b.created_at.endsWith('Z') || b.created_at.includes('+')) ? b.created_at : b.created_at + 'Z';
-                        const isExpired = b.status === "pending" && b.payment_status === "unpaid" && (new Date() - new Date(createdStr)) / (1000 * 60 * 60) > 3;
+                        const isExpired = b.status === "expired" || b.status === "pending" && b.payment_status === "unpaid" && (new Date() - new Date(createdStr)) / (1000 * 60 * 60) > 3;
                         if (isExpired) {
                           displayStatus = "expired";
                           bgClass = "bg-gray-200 text-gray-700";
@@ -319,7 +319,7 @@ const Profile = () => {
                         }
 
                         const createdStr2 = (b.created_at.endsWith('Z') || b.created_at.includes('+')) ? b.created_at : b.created_at + 'Z';
-                        const isExpired2 = b.status === "pending" && b.payment_status === "unpaid" && (new Date() - new Date(createdStr2)) / (1000 * 60 * 60) > 3;
+                        const isExpired2 = b.status === "expired" || b.status === "pending" && b.payment_status === "unpaid" && (new Date() - new Date(createdStr2)) / (1000 * 60 * 60) > 3;
 
                         if (isExpired2) {
                           return <span className="text-gray-400 text-sm whitespace-nowrap">Time Expired</span>;

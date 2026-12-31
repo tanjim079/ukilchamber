@@ -173,6 +173,7 @@ export function createMockSupabase() {
         p,
         s: u.search,
         b: J,
+        prefer: q.headers.prefer,
         auth: (q.headers.authorization || '').slice(0, 30),
       });
       const k = q.method + ' ' + p;
@@ -257,9 +258,17 @@ export function createMockSupabase() {
         const add = []
           .concat(J)
           .map((x) => ({ id: crypto.randomUUID(), created_at: new Date().toISOString(), ...x }));
+        // The unique rule planned for the real database.
+        if (
+          t === 'conversations' &&
+          T.some((x) => add.some((a) => x.client_id === a.client_id && x.lawyer_id === a.lawyer_id))
+        )
+          return s(409, { code: '23505', message: 'duplicate key' });
+        const keep = q.headers.prefer?.includes('ignore-duplicates');
         for (const a of add) {
           const i = T.findIndex((x) => x.id === a.id);
-          i < 0 ? T.push(a) : Object.assign(T[i], a);
+          if (i < 0) T.push(a);
+          else if (!keep) Object.assign(T[i], a);
         }
         return out(add, 201);
       }

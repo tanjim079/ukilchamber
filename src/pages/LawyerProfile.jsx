@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { StarIcon } from "@heroicons/react/24/solid";
 import { supabase } from "../lib/supabase";
+import { PUBLIC_LAWYER_COLUMNS } from "../services/lawyerColumns";
 import { useOpenChat } from "../hooks/useOpenChat";
 import { useTranslation } from "../hooks/useTranslation";
 import StatusMessage from "../components/common/StatusMessage";
@@ -32,7 +33,7 @@ const LawyerProfile = () => {
 
       const { data, error } = await supabase
         .from("lawyers")
-        .select("*")
+        .select(PUBLIC_LAWYER_COLUMNS)
         .eq("id", id)
         .maybeSingle();
 

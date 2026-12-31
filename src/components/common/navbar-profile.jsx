@@ -19,7 +19,7 @@ const { data:client } = await supabase
 .from("clients")
 .select("id")
 .eq("id",userId)
-.single()
+.maybeSingle()
 
 if(client){
 setRole("client")
@@ -30,7 +30,7 @@ const { data:lawyer } = await supabase
 .from("lawyers")
 .select("id")
 .eq("id",userId)
-.single()
+.maybeSingle()
 
 if(lawyer){
 setRole("lawyer")

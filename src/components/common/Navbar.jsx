@@ -43,7 +43,7 @@ const { data:client } = await supabase
 .from("clients")
 .select("id")
 .eq("id",userId)
-.single()
+.maybeSingle()
 
 if(client){
 
@@ -57,7 +57,7 @@ const { data:lawyer } = await supabase
 .from("lawyers")
 .select("id")
 .eq("id",userId)
-.single()
+.maybeSingle()
 
 if(lawyer){
 

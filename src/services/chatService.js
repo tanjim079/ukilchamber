@@ -2,8 +2,7 @@ import { supabase } from "../lib/supabase";
 
 export async function getOrCreateConversation(clientId, lawyerId) {
 
-  // check existing conversation
-  const { data: existing, error: findError } = await supabase
+  const find = () => supabase
     .from("conversations")
     .select("*")
     .eq("client_id", clientId)
@@ -11,6 +10,9 @@ export async function getOrCreateConversation(clientId, lawyerId) {
     .order("id")
     .limit(1)
     .maybeSingle();
+
+  // check existing conversation
+  const { data: existing, error: findError } = await find();
 
   // Creating one after a failed lookup could leave two conversations.
   if (findError) throw findError;
@@ -28,6 +30,13 @@ export async function getOrCreateConversation(clientId, lawyerId) {
     })
     .select()
     .single();
+
+  // 23505: another tab created it in the meantime, so use that one.
+  if (error?.code === "23505") {
+    const { data: other, error: otherError } = await find();
+    if (other) return other;
+    throw otherError || error;
+  }
 
   if (error) throw error;
 

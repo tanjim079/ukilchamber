@@ -40,7 +40,7 @@ await supabase
 .upsert({
 id: user.id,
 email: user.email
-});
+}, { ignoreDuplicates: true }); // keep the row of a returning user as it is
 
 navigate(returnTo || "/profile", { replace: true });
 return;
@@ -57,7 +57,7 @@ await supabase
 .upsert({
 id: user.id,
 email: user.email
-});
+}, { ignoreDuplicates: true }); // keep the row of a returning user as it is
 
 navigate(returnTo || "/dashboard", { replace: true });
 return;

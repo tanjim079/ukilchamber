@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "../services/supabaseClient";
+import { PUBLIC_LAWYER_COLUMNS } from "../services/lawyerColumns";
 import { initiatePayment } from "../services/paymentService";
 import { useAuth } from "../contexts/AuthContext";
 import { useTranslation } from "../hooks/useTranslation";
@@ -39,7 +40,7 @@ const BookConsultation = () => {
 
     const { data, error } = await supabase
       .from("lawyers")
-      .select("*")
+      .select(PUBLIC_LAWYER_COLUMNS)
       .eq("id", id)
       .maybeSingle();
 
