@@ -23,7 +23,7 @@ export const hostOf = (url) => {
 
 export const isLocalHost = (host) => LOCAL_HOSTS.includes(host);
 
-// The tracked .env points at the live project, so whatever host it names is off limits.
+// A local .env (not in git) names the live project, so its host is off limits.
 export const liveHost = (root) => {
   const file = path.join(root, '.env');
   if (!fs.existsSync(file)) return '';
