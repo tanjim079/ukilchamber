@@ -170,7 +170,7 @@ const ChatInterface = ({ conversationId, userId, conversation }) => {
 
   return (
 
-    <div className="max-w-3xl mx-auto p-6">
+    <div className="max-w-3xl mx-auto sm:p-6">
 
       {/* CHAT AREA */}
 
@@ -188,7 +188,7 @@ const ChatInterface = ({ conversationId, userId, conversation }) => {
           >
 
             <div
-              className={`px-3 py-2 rounded-lg shadow max-w-[70%] ${
+              className={`px-3 py-2 rounded-lg shadow max-w-[70%] break-words ${
                 msg.sender_id === userId
                   ? "bg-blue-600 text-white"
                   : "bg-white"
@@ -239,7 +239,7 @@ const ChatInterface = ({ conversationId, userId, conversation }) => {
           onClick={openFilePicker}
           disabled={sending}
           aria-label="Attach a document"
-          className="text-gray-600 hover:text-blue-600"
+          className="p-3 -m-1 text-gray-600 hover:text-blue-600"
         >
           <Paperclip size={20} />
         </button>
@@ -259,7 +259,7 @@ const ChatInterface = ({ conversationId, userId, conversation }) => {
           onChange={(e) => setText(e.target.value)}
           readOnly={sending}
           placeholder="Type a message..."
-          className="flex-1 outline-none"
+          className="flex-1 min-w-0 outline-none"
         />
 
 

@@ -108,6 +108,7 @@ const Payments = () => {
         <p className="text-gray-500">No payments yet</p>
       ) : (
 
+        <div className="overflow-x-auto">
         <table className="w-full border text-sm">
 
           <thead className="bg-gray-100">
@@ -130,11 +131,11 @@ const Payments = () => {
                   {p.client_name}
                 </td>
 
-                <td className="border p-2">
+                <td className="border p-2 whitespace-nowrap">
                   {p.booking_date}
                 </td>
 
-                <td className="border p-2">
+                <td className="border p-2 whitespace-nowrap">
                   {p.booking_time}
                 </td>
 
@@ -155,6 +156,7 @@ const Payments = () => {
           </tbody>
 
         </table>
+        </div>
 
       )}
 

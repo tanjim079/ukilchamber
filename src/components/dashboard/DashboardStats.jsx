@@ -98,7 +98,7 @@ const DashboardStats = () => {
     return <StatusMessage onRetry={fetchStats}>{t("loadFailed")}</StatusMessage>;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
       {cards.map((card, index) => {
         const Icon = card.icon;
         return (

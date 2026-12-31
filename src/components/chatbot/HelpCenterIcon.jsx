@@ -18,7 +18,8 @@ const HelpCenterIcon = () => {
             {/* Help Center Icon */}
             <button
                 onClick={() => setIsModalOpen(true)}
-                className="fixed bottom-24 right-6 w-12 h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-200 z-50"
+                aria-label="Contact support"
+                className="fixed top-2.5 right-[60px] w-11 h-11 lg:top-auto lg:bottom-24 lg:right-6 lg:w-12 lg:h-12 lg:shadow-lg bg-blue-600 hover:bg-blue-700 text-white rounded-full flex items-center justify-center transition-all duration-200 z-50"
             >
                 <svg
                     xmlns="http://www.w3.org/2000/svg"

@@ -111,7 +111,7 @@ const Dashboard = () => {
 
   return (
 
-<div className="min-h-screen bg-gray-100 px-20">
+<div className="min-h-screen bg-gray-100 lg:px-20">
 
 {/* TOP BAR */}
 
@@ -134,7 +134,7 @@ const Dashboard = () => {
 
 {/* HEADER */}
 
-<div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+<div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
 
 <div>
 
@@ -150,7 +150,7 @@ Lawyer Dashboard
 
 {/* RIGHT BUTTONS */}
 
-<div className="flex flex-wrap gap-2 sm:gap-4 w-full sm:w-auto">
+<div className="flex flex-wrap gap-2 sm:gap-4 w-full lg:w-auto">
 
 <Link to="/lawyer/bookings">
 <button className="flex-1 sm:flex-none px-3 md:px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition flex items-center justify-center">
@@ -203,9 +203,9 @@ className="w-full px-4 py-2 bg-white rounded-md shadow-md flex items-center just
 
 {/* NAVIGATION */}
 
-<div className={`md:flex md:space-x-4 mb-6 ${isMenuOpen ? 'block':'hidden md:block'}`}>
+<div className={`mb-6 ${isMenuOpen ? 'block':'hidden md:block'}`}>
 
-<div className="flex flex-col md:flex-row gap-2 md:gap-4">
+<div className="flex flex-col md:flex-row md:flex-wrap gap-2 md:gap-4">
 
 {navigationItems.map(({view,label,icon:Icon})=>(
 <button

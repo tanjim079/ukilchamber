@@ -88,7 +88,7 @@ Client Documents
 <a
 href={doc.file_url}
 target="_blank"
-className="text-blue-600 underline"
+className="inline-block py-2 text-blue-600 underline"
 >
 Download
 </a>

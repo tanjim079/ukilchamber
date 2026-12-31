@@ -194,7 +194,7 @@ const Profile = () => {
         </div>
       </div>
 
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
 
         <h1 className="text-3xl font-bold">
           {fullName || "User"}
@@ -212,7 +212,7 @@ const Profile = () => {
       <div className="grid md:grid-cols-2 gap-8">
 
         {/* PERSONAL INFO */}
-        <div className="bg-white shadow rounded-lg p-6">
+        <div className="min-w-0 break-words bg-white shadow rounded-lg p-6">
 
           <h2 className="text-xl font-bold mb-4 flex justify-between">
             Personal Information
@@ -233,7 +233,7 @@ const Profile = () => {
         </div>
 
         {/* CONSULTATIONS */}
-        <div className="bg-white shadow rounded-lg p-6">
+        <div className="min-w-0 bg-white shadow rounded-lg p-6">
 
           <h2 className="text-xl font-bold mb-4">
             My Consultations
@@ -245,6 +245,7 @@ const Profile = () => {
 
           {bookings.length > 0 && (
 
+            <div className="overflow-x-auto">
             <table className="w-full text-sm border">
 
               <thead className="bg-gray-100">
@@ -268,11 +269,11 @@ const Profile = () => {
                       {b.lawyer_name || "Lawyer"}
                     </td>
 
-                    <td className="border p-2">
+                    <td className="border p-2 whitespace-nowrap">
                       {b.booking_date}
                     </td>
 
-                    <td className="border p-2">
+                    <td className="border p-2 whitespace-nowrap">
                       {b.booking_time}
                     </td>
 
@@ -343,6 +344,7 @@ const Profile = () => {
               </tbody>
 
             </table>
+            </div>
 
           )}
 

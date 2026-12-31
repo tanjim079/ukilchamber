@@ -189,7 +189,7 @@ const LawyerProfile = () => {
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-6 py-3 capitalize ${
+              className={`px-2 sm:px-6 py-3 capitalize ${
                 activeTab === tab
                   ? "border-b-2 border-blue-600 text-blue-600"
                   : "text-gray-500"
