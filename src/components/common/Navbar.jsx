@@ -23,6 +23,7 @@ const Navbar = () => {
     { name:t("home"),path:"/" },
     { name:t("lawyers"),path:"/lawyers" },
     { name:t("resources"),path:"/legal-resources" },
+    { name:language === "bn" ? "আইন সহায়ক" : "Legal Assistant",path:"/legal-assistant" },
     { name:t("blog"),path:"/blog" }
   ]
 
@@ -121,7 +122,7 @@ return (
 
 {/* DESKTOP NAVIGATION */}
 
-<div className="hidden md:flex space-x-4">
+<div className="hidden lg:flex space-x-4">
 
 {navLinks.map((link)=>(
 <Link
@@ -143,7 +144,7 @@ isActive(link.path)
 
 {/* RIGHT SIDE */}
 
-<div className="hidden md:flex items-center space-x-4">
+<div className="hidden lg:flex items-center space-x-4">
 
 <button
 onClick={()=>changeLanguage("en")}
@@ -220,7 +221,7 @@ className="bg-blue-600 text-white hover:bg-blue-700 px-4 py-2 rounded-md text-sm
 
 <button
 onClick={()=>setIsOpen(!isOpen)}
-className="md:hidden p-2 rounded-md text-gray-700 hover:text-blue-600 hover:bg-blue-50"
+className="lg:hidden p-2 rounded-md text-gray-700 hover:text-blue-600 hover:bg-blue-50"
 >
 
 <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -243,7 +244,7 @@ className="md:hidden p-2 rounded-md text-gray-700 hover:text-blue-600 hover:bg-b
 
 {/* MOBILE NAVIGATION */}
 
-<div className={`${isOpen ? "block":"hidden"} md:hidden bg-white shadow-md px-4 pb-4 space-y-2`}>
+<div className={`${isOpen ? "block":"hidden"} lg:hidden bg-white shadow-md px-4 pb-4 space-y-2`}>
 
 {navLinks.map((link)=>(
 <Link
