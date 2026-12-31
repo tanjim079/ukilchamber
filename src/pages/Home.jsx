@@ -1,5 +1,6 @@
 import { useTranslation } from "../hooks/useTranslation";
 import { Link } from "react-router-dom";
+import { CalendarDaysIcon, ChatBubbleLeftRightIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 
 const Home = () => {
   const { t } = useTranslation();
@@ -51,7 +52,7 @@ const Home = () => {
         </div>
       </div>
 
-      {/* Stats Section */}
+      {/* What the site does */}
       <div className="bg-white py-24 sm:py-32">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-4xl mx-auto text-center">
@@ -67,21 +68,27 @@ const Home = () => {
                 <dl className="rounded-lg bg-white shadow-lg sm:grid sm:grid-cols-3">
                   <div className="flex flex-col border-b border-gray-100 p-6 text-center sm:border-0 sm:border-r">
                     <dt className="order-2 mt-2 text-lg leading-6 font-medium text-gray-500">
-                      {t("satisfiedClients")}
+                      {t("searchByPracticeArea")}
                     </dt>
-                    <dd className="order-1 text-5xl font-extrabold text-blue-600">10K+</dd>
+                    <dd className="order-1 text-blue-600">
+                      <MagnifyingGlassIcon className="h-12 w-12 mx-auto" aria-hidden="true" />
+                    </dd>
                   </div>
                   <div className="flex flex-col border-t border-b border-gray-100 p-6 text-center sm:border-0 sm:border-l sm:border-r">
                     <dt className="order-2 mt-2 text-lg leading-6 font-medium text-gray-500">
-                      {t("expertLawyers")}
+                      {t("bookOnline")}
                     </dt>
-                    <dd className="order-1 text-5xl font-extrabold text-blue-600">1K+</dd>
+                    <dd className="order-1 text-blue-600">
+                      <CalendarDaysIcon className="h-12 w-12 mx-auto" aria-hidden="true" />
+                    </dd>
                   </div>
                   <div className="flex flex-col border-t border-gray-100 p-6 text-center sm:border-0 sm:border-l">
                     <dt className="order-2 mt-2 text-lg leading-6 font-medium text-gray-500">
-                      {t("successRate")}
+                      {t("messageYourLawyer")}
                     </dt>
-                    <dd className="order-1 text-5xl font-extrabold text-blue-600">98%</dd>
+                    <dd className="order-1 text-blue-600">
+                      <ChatBubbleLeftRightIcon className="h-12 w-12 mx-auto" aria-hidden="true" />
+                    </dd>
                   </div>
                 </dl>
               </div>
@@ -115,7 +122,7 @@ const Home = () => {
               <p className="text-base text-gray-700 text-center">{t("easySearchDesc")}</p>
             </div>
 
-            {/* Step 2: Verified Experts */}
+            {/* Step 2: Lawyer Profiles */}
             <div className="relative p-8 bg-green-100 rounded-xl shadow-lg border border-green-200 transition-all duration-300 ease-in-out hover:shadow-2xl transform hover:scale-105">
               <div className="w-16 h-16 bg-green-200 rounded-xl flex items-center justify-center mb-6">
                 <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -145,99 +152,6 @@ const Home = () => {
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-3 text-center">{t("easyScheduling")}</h3>
               <p className="text-base text-gray-700 text-center">{t("easySchedulingDesc")}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Testimonials Section */}
-      <div className="bg-gray-50 py-24 sm:py-32">
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="relative">
-            <div className="text-center">
-              <h2 className="text-4xl sm:text-5xl font-extrabold text-gray-900">
-                {t("whatOurUsersSay")}
-              </h2>
-              <p className="mt-4 max-w-3xl mx-auto text-2xl text-gray-600 sm:mt-4">
-                {t("hearFromClientsAndLawyers")}
-              </p>
-            </div>
-
-            <div className="mt-16 max-w-lg mx-auto grid gap-12 lg:grid-cols-3 lg:max-w-none">
-              {/* Testimonial 1 */}
-              <div className="flex flex-col rounded-xl shadow-2xl overflow-hidden transition duration-300 ease-in-out hover:shadow-3xl hover:scale-105 transform hover:translate-y-4 bg-gradient-to-br from-blue-50 to-indigo-100">
-                <div className="flex-1 p-8 flex flex-col justify-between">
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-blue-700">{t("client")}</p>
-                    <div className="block mt-2">
-                      <p className="text-2xl font-semibold text-gray-900">{t("quickAndProfessional")}</p>
-                      <p className="mt-3 text-base text-gray-600">{t("foundGreatLawyer")}</p>
-                    </div>
-                  </div>
-                  <div className="mt-6 flex items-center">
-                    <div className="flex-shrink-0">
-                      <span className="sr-only">{t("shuvoDas")}</span>
-                      <div className="h-14 w-14 rounded-full bg-blue-200 flex items-center justify-center">
-                        <span className="text-blue-600 font-semibold text-lg">SD</span>
-                      </div>
-                    </div>
-                    <div className="ml-3">
-                      <p className="text-sm font-medium text-gray-900">{t("shuvoDas")}</p>
-                      <p className="text-sm text-gray-500">{t("smallBusinessOwner")}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Testimonial 2 */}
-              <div className="flex flex-col rounded-xl shadow-2xl overflow-hidden transition duration-300 ease-in-out hover:shadow-3xl hover:scale-105 transform hover:translate-y-4 bg-gradient-to-br from-blue-50 to-indigo-100">
-                <div className="flex-1 p-8 flex flex-col justify-between">
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-blue-700">{t("lawyer")}</p>
-                    <div className="block mt-2">
-                      <p className="text-2xl font-semibold text-gray-900">{t("expandedMyPractice")}</p>
-                      <p className="mt-3 text-base text-gray-600">{t("thisPlatformHasHelpedMe")}</p>
-                    </div>
-                  </div>
-                  <div className="mt-6 flex items-center">
-                    <div className="flex-shrink-0">
-                      <span className="sr-only">{t("masumHossain")}</span>
-                      <div className="h-14 w-14 rounded-full bg-blue-200 flex items-center justify-center">
-                        <span className="text-blue-600 font-semibold text-lg">MH</span>
-                      </div>
-                    </div>
-                    <div className="ml-3">
-                      <p className="text-sm font-medium text-gray-900">{t("masumHossain")}</p>
-                      <p className="text-sm text-gray-500">{t("corporateLawyer")}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Testimonial 3 */}
-              <div className="flex flex-col rounded-xl shadow-2xl overflow-hidden transition duration-300 ease-in-out hover:shadow-3xl hover:scale-105 transform hover:translate-y-4 bg-gradient-to-br from-blue-50 to-indigo-100">
-                <div className="flex-1 p-8 flex flex-col justify-between">
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-blue-700">{t("client")}</p>
-                    <div className="block mt-2">
-                      <p className="text-2xl font-semibold text-gray-900">{t("excellentSupport")}</p>
-                      <p className="mt-3 text-base text-gray-600">{t("thePlatformMadeItEasy")}</p>
-                    </div>
-                  </div>
-                  <div className="mt-6 flex items-center">
-                    <div className="flex-shrink-0">
-                      <span className="sr-only">{t("raihanSarker")}</span>
-                      <div className="h-14 w-14 rounded-full bg-blue-200 flex items-center justify-center">
-                        <span className="text-blue-600 font-semibold text-lg">RS</span>
-                      </div>
-                    </div>
-                    <div className="ml-3">
-                      <p className="text-sm font-medium text-gray-900">{t("raihanSarker")}</p>
-                      <p className="text-sm text-gray-500">{t("startupFounder")}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         </div>

@@ -16,56 +16,56 @@ const FAQPage = () => {
             id: 1,
             question: 'How do I book a consultation with a lawyer?',
             answer:
-                'To book a consultation, visit a lawyer’s profile on our platform, click the "Book Consultation" button, select a convenient date and time from their availability, and provide details about your legal matter. You’ll receive a confirmation email.',
+                'Open a lawyer’s profile, click "Book Consultation", choose a date and an available time, then choose "Pay Now" or "Pay Later". Your booking and its status appear in your profile. An unpaid request that the lawyer has not accepted expires after 3 hours.',
             category: 'booking',
         },
         {
             id: 2,
             question: 'What information should I provide during booking?',
             answer:
-                'Please include your name, contact details, a brief description of your legal issue, and any relevant documents or dates. This helps the lawyer prepare for your consultation effectively.',
+                'You only need to choose a date and time. Please keep your name and phone number up to date in your profile, because the lawyer sees them with your booking. You can describe your legal issue in the chat.',
             category: 'booking',
         },
         {
             id: 3,
             question: 'How does the messaging system work with lawyers?',
             answer:
-                'After booking a consultation, you can use our secure messaging system to communicate directly with lawyers. You can send messages, share documents, and receive updates or advice. Messages are encrypted for privacy.',
+                'Open a lawyer’s profile and click "Message Lawyer". Your conversations are listed under "My Messages" in your profile.',
             category: 'communication',
         },
         {
             id: 4,
             question: 'Can I share files with a lawyer through messages?',
             answer:
-                'Yes, you can upload and share files like documents, PDFs, or images via our messaging system. Ensure files are relevant to your legal matter, and they’re securely stored and accessible to the lawyer.',
+                'Yes, you can attach a file in the chat. Please do not send confidential documents yet, because private document storage is still being built.',
             category: 'communication',
         },
         {
             id: 5,
             question: 'What payment methods are accepted for consultations?',
             answer:
-                'We accept major credit/debit cards, PayPal, and local digital wallets like bKash or Nagad. All transactions are processed securely through our encrypted payment gateway.',
+                'Payments go through SSLCommerz. The payment page shows the cards and mobile wallets you can use.',
             category: 'payment',
         },
         {
             id: 6,
             question: 'How are refunds handled for cancelled consultations?',
             answer:
-                'You can cancel a consultation up to 24 hours before the scheduled time for a full refund. Refunds are processed within 5-7 business days and credited to your original payment method.',
+                'Cancelling and refunds are not available on the website yet. Please contact us by phone or email.',
             category: 'payment',
         },
         {
             id: 7,
             question: 'How can I change my appointment time?',
             answer:
-                'Log in to your account, go to your bookings, and select the consultation you want to reschedule. Choose a new time slot from the lawyer’s availability, and confirm the change. Note that changes must be made at least 24 hours in advance.',
+                'Changing a booked time is not available on the website yet. Please contact us by phone or email.',
             category: 'booking',
         },
         {
             id: 8,
             question: 'Is my personal information secure on your platform?',
             answer:
-                'Yes, we prioritize your privacy. All personal data is encrypted using industry-standard SSL/TLS protocols, and we comply with data protection laws like the Bangladesh Data Protection Act.',
+                'You need to log in to see your bookings and messages. Please do not share confidential documents through the website yet, because private document storage is still being built.',
             category: 'privacy',
         },
     ];

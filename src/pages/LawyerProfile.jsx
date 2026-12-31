@@ -104,7 +104,9 @@ const LawyerProfile = () => {
       ? `${lawyer.first_name || ""} ${lawyer.last_name || ""}`.trim()
       : "Lawyer";
 
-  const rating = Number(lawyer.rating || 0).toFixed(1);
+  const rating = Number(lawyer.rating);
+  const experience = Number(lawyer.experience);
+  const fee = Number(lawyer.consultation_fee);
 
   return (
 
@@ -131,16 +133,22 @@ const LawyerProfile = () => {
           </p>
 
           <p className="text-gray-500">
-            {lawyer.experience || 0} years experience
+            {experience > 0 ? `${experience} ${t("yearsExperience")}` : t("experienceNotAdded")}
           </p>
 
           <div className="flex items-center gap-2 mt-2">
-            <StarIcon className="h-5 w-5 text-yellow-400" />
-            <span>{rating} rating</span>
+            {rating > 0 ? (
+              <>
+                <StarIcon className="h-5 w-5 text-yellow-400" />
+                <span>{rating.toFixed(1)} rating</span>
+              </>
+            ) : (
+              <span className="text-gray-500">{t("noReviewsYet")}</span>
+            )}
           </div>
 
           <p className="mt-2 font-semibold text-lg">
-            Consultation Fee: ৳{lawyer.consultation_fee || 0}
+            Consultation Fee: {fee > 0 ? `৳${fee}` : t("feeNotAvailable")}
           </p>
 
         </div>

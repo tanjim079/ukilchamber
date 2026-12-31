@@ -20,11 +20,8 @@ export const translations = {
     getStarted: 'Get Started',
 
     // Stats Section
-    trustedLawyers: 'Trusted by Lawyers and Clients Nationwide',
-    platformConnects: 'Our platform connects thousands of clients with qualified lawyers every month',
-    satisfiedClients: 'Satisfied Clients',
-    expertLawyers: 'Expert Lawyers',
-    successRate: 'Success Rate',
+    trustedLawyers: "Find and book a lawyer in one place",
+    platformConnects: "Compare lawyers, choose a time that suits you, and talk to them online.",
 
     //
     whyChooseUs: 'Why Choose Us',
@@ -33,29 +30,15 @@ export const translations = {
     // Features
     easySearch: 'Easy Search',
     easySearchDesc: 'Find the perfect lawyer for your case with our advanced search system.',
-    verifiedExperts: 'Verified Experts',
-    verifiedExpertsDesc: 'All lawyers are thoroughly vetted and verified professionals.',
+    verifiedExperts: "Lawyer Profiles",
+    verifiedExpertsDesc: "See each lawyer's practice area, bar number and fee. Lawyers add these details themselves, and we have not verified them yet.",
     easyScheduling: 'Easy Scheduling',
     easySchedulingDesc: 'Book and manage consultations with just a few clicks.',
 
-    michaelRogers: 'Michael Rogers',
-    jenniferChen: 'Jennifer Chen',
-    davidMartinez: 'David Martinez',
 
     //
-    whatOurUsersSay: 'What Our Users Say',
-    hearFromClientsAndLawyers: 'Hear from Clients and Lawyers',
-    quickAndProfessional: 'Quick and Professional',
-    foundGreatLawyer: 'Found a great lawyer',
-    expandedMyPractice: 'Expanded My Practice',
-    thisPlatformHasHelpedMe: 'This platform has helped me',
-    excellentSupport: 'Excellent Support',
-    thePlatformMadeItEasy: 'The platform made it easy',
     client: 'Client',
     lawyer: 'Lawyer',
-    smallBusinessOwner: 'Small Business Owner',
-    corporateLawyer: 'Corporate Lawyer',
-    startupFounder: 'Startup Founder',
 
     //
     howItWorks: 'How It Works',
@@ -72,7 +55,7 @@ export const translations = {
 
     //
     signUpAsClientOrLawyer: 'Sign up as a Client or Lawyer', // New addition
-    browseProfilesAndReadReviews: 'Browse Profiles and Read Reviews', // New addition
+    browseProfilesAndReadReviews: "Browse lawyer profiles", // New addition
 
     //--------------------------------------------StartLawResouches -------------------------------------------------
 
@@ -222,9 +205,6 @@ export const translations = {
     adjustSearch: 'Try adjusting your search criteria or filters',
     errorMessage: 'Failed to fetch lawyers. Please try again.',
 
-    shuvoDas: "Shuvo Das",
-    masumHossain: "Masum Hossain",
-    raihanSarker: "Raihan Sarker",
 
     blog: "Blog",
 
@@ -267,6 +247,14 @@ export const translations = {
     bookingNoFee: "This lawyer has not set a consultation fee yet, so booking is not available.",
     slotsLoadFailed: "We could not check which times are free. Please try again.",
     dhakaTimeNote: "All times are Bangladesh time.",
+    noReviewsYet: "No reviews yet",
+    feeNotAvailable: "Fee not available",
+    experienceNotAdded: "Experience not added",
+    yearsExperience: "years experience",
+    noAvailability: "No times available",
+    searchByPracticeArea: "Search by practice area",
+    bookOnline: "Book online",
+    messageYourLawyer: "Message your lawyer",
   },
   bn: {
 
@@ -288,11 +276,8 @@ export const translations = {
     getStarted: 'শুরু করুন',
 
     // Stats Section
-    trustedLawyers: 'সারা দেশের আইনজীবী এবং ক্লায়েন্টদের বিশ্বস্ত',
-    platformConnects: 'আমাদের প্ল্যাটফর্ম প্রতি মাসে হাজার হাজার ক্লায়েন্টকে যোগ্য আইনজীবীদের সাথে সংযুক্ত করে',
-    satisfiedClients: 'সন্তুষ্ট ক্লায়েন্ট',
-    expertLawyers: 'অভিজ্ঞ আইনজীবী',
-    successRate: 'সাফল্যের হার',
+    trustedLawyers: "আইনজীবী খোঁজা ও বুকিং এক জায়গায়",
+    platformConnects: "আইনজীবীদের তথ্য দেখুন, সুবিধামতো সময় বেছে নিন এবং অনলাইনে কথা বলুন।",
 
     //
     whyChooseUs: 'কেন আমাদের নির্বাচন করবেন',
@@ -301,30 +286,16 @@ export const translations = {
     // Features
     easySearch: 'সহজ অনুসন্ধান',
     easySearchDesc: 'আমাদের উন্নত অনুসন্ধান সিস্টেমের মাধ্যমে আপনার মামলার জন্য সঠিক আইনজীবী খুঁজুন।',
-    verifiedExperts: 'যাচাইকৃত বিশেষজ্ঞ',
-    verifiedExpertsDesc: 'সকল আইনজীবী সম্পূর্ণরূপে যাচাই করা এবং প্রত্যয়িত পেশাদার।',
+    verifiedExperts: "আইনজীবীর প্রোফাইল",
+    verifiedExpertsDesc: "প্রত্যেক আইনজীবীর কাজের ক্ষেত্র, বার নম্বর ও ফি দেখুন। এসব তথ্য আইনজীবীরা নিজেরা দেন, আমরা এখনও যাচাই করিনি।",
     easyScheduling: 'সহজ সময়সূচী',
     easySchedulingDesc: 'কয়েকটি ক্লিকেই পরামর্শ বুক করুন এবং পরিচালনা করুন।',
 
-    michaelRogers: 'মাইকেল রজার্স',
-    jenniferChen: 'জেনিফার চেন',
-    davidMartinez: 'ডেভিড মার্টিনেজ',
 
 
     //
-    whatOurUsersSay: 'আমাদের ব্যবহারকারীরা যা বলছেন',
-    hearFromClientsAndLawyers: 'ক্লায়েন্ট ও আইনজীবীদের অভিজ্ঞতা শুনুন',
-    quickAndProfessional: 'দ্রুত এবং পেশাদার',
-    foundGreatLawyer: 'একজন দুর্দান্ত আইনজীবী পেয়েছি',
-    expandedMyPractice: 'আমার চর্চা প্রসারিত হয়েছে',
-    thisPlatformHasHelpedMe: 'এই প্ল্যাটফর্ম আমাকে সহায়তা করেছে',
-    excellentSupport: 'চমৎকার সহায়তা',
-    thePlatformMadeItEasy: 'প্ল্যাটফর্মটি সহজ করে দিয়েছে',
     client: 'ক্লায়েন্ট',
     lawyer: 'আইনজীবী',
-    smallBusinessOwner: 'ক্ষুদ্র ব্যবসার মালিক',
-    corporateLawyer: 'কর্পোরেট আইনজীবী',
-    startupFounder: 'স্টার্টআপ প্রতিষ্ঠাতা',
 
     //
     howItWorks: 'কিভাবে এটি কাজ করে',
@@ -341,7 +312,7 @@ export const translations = {
 
     //
     signUpAsClientOrLawyer: 'ক্লায়েন্ট বা আইনজীবী হিসেবে সাইন আপ করুন', // New addition in Bangla
-    browseProfilesAndReadReviews: 'প্রোফাইল ব্রাউজ করুন এবং রিভিউ পড়ুন', // New addition in Bangla
+    browseProfilesAndReadReviews: "আইনজীবীদের প্রোফাইল দেখুন", // New addition in Bangla
 
     //---------------------------------------------------StartLawResouches-----------------------------
     LegalResourcesInformation: "আইনি সম্পদ ও তথ্য",
@@ -501,9 +472,6 @@ export const translations = {
     business_law: "ব্যবসা আইন",
     no_results_found: "কোন ফলাফল পাওয়া যায়নি",
     loginAsLawyerLink: "আইনজীবী হিসেবে লগইন করুন",
-    shuvoDas: "শুভ দাশ",
-    masumHossain: "মাসুম হোসেন",
-    raihanSarker: "রাইহান সরকার",
 
     // Status messages
     tryAgain: "আবার চেষ্টা করুন",
@@ -529,5 +497,13 @@ export const translations = {
     bookingNoFee: "এই আইনজীবী এখনও পরামর্শ ফি ঠিক করেননি, তাই বুকিং করা যাচ্ছে না।",
     slotsLoadFailed: "কোন সময় খালি আছে তা জানা যায়নি। আবার চেষ্টা করুন।",
     dhakaTimeNote: "সব সময় বাংলাদেশ সময় অনুযায়ী।",
+    noReviewsYet: "এখনও রিভিউ নেই",
+    feeNotAvailable: "ফি জানানো হয়নি",
+    experienceNotAdded: "অভিজ্ঞতা জানানো হয়নি",
+    yearsExperience: "বছরের অভিজ্ঞতা",
+    noAvailability: "সময় দেওয়া হয়নি",
+    searchByPracticeArea: "আইনের বিষয় অনুযায়ী খুঁজুন",
+    bookOnline: "অনলাইনে বুক করুন",
+    messageYourLawyer: "আইনজীবীকে বার্তা পাঠান",
   }
 };

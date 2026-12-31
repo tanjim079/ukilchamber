@@ -1,7 +1,10 @@
 import { StarIcon, ChatBubbleLeftRightIcon, CalendarIcon } from '@heroicons/react/24/solid';
 import { Link } from 'react-router-dom';
+import { useTranslation } from '../../hooks/useTranslation';
 
 const LawyerCard = ({ lawyer, onMessage }) => {
+
+  const { t } = useTranslation();
 
   const id = lawyer?.id;
 
@@ -9,13 +12,14 @@ const LawyerCard = ({ lawyer, onMessage }) => {
   const name = `${lawyer?.first_name || ""} ${lawyer?.last_name || ""}`.trim() || "Lawyer";
 
   const specialization = lawyer?.specialization || "General";
-  const experience = lawyer?.experience || 0;
+  const experience = Number(lawyer?.experience);
 
-  // since rating column not in your table yet
-  const rating = Number(lawyer?.rating || 5).toFixed(1);
-  const reviewCount = lawyer?.review_count || 0;
+  // Missing values stay missing: nothing here may be made up.
+  const rating = Number(lawyer?.rating);
+  const reviewCount = Number(lawyer?.review_count);
+  const consultationFee = Number(lawyer?.consultation_fee);
+  const hasTimes = Object.values(lawyer?.availability || {}).some((times) => times?.length > 0);
 
-  const consultationFee = lawyer?.consultation_fee || 500;
   const imageUrl = lawyer?.image_url || "https://via.placeholder.com/96";
 
   return (
@@ -34,24 +38,30 @@ const LawyerCard = ({ lawyer, onMessage }) => {
             <div>
               <h3 className="text-lg font-semibold">{name}</h3>
               <p className="text-gray-600">{specialization}</p>
-              <p className="text-sm text-gray-500">{experience} years experience</p>
+              <p className="text-sm text-gray-500">{experience > 0 ? `${experience} ${t("yearsExperience")}` : t("experienceNotAdded")}</p>
               <p className="text-sm text-gray-500">Bar: {lawyer?.bar_number || "N/A"}</p>
             </div>
 
             <div className="flex items-center">
-              <StarIcon className="h-5 w-5 text-yellow-400" />
-              <span className="ml-1 font-medium">{rating}</span>
-              <span className="text-gray-500 text-sm ml-1">({reviewCount})</span>
+              {rating > 0 ? (
+                <>
+                  <StarIcon className="h-5 w-5 text-yellow-400" />
+                  <span className="ml-1 font-medium">{rating.toFixed(1)}</span>
+                  {reviewCount > 0 && <span className="text-gray-500 text-sm ml-1">({reviewCount})</span>}
+                </>
+              ) : (
+                <span className="text-gray-500 text-sm text-right">{t("noReviewsYet")}</span>
+              )}
             </div>
 
           </div>
 
           <div className="mt-4 flex items-center gap-4">
-            <span className="font-medium">৳{consultationFee}</span>
+            <span className="font-medium">{consultationFee > 0 ? `৳${consultationFee}` : t("feeNotAvailable")}</span>
 
-            <span className="text-sm flex items-center text-green-600">
+            <span className={`text-sm flex items-center ${hasTimes ? "text-green-600" : "text-gray-500"}`}>
               <CalendarIcon className="h-4 w-4 mr-1" />
-              Available
+              {hasTimes ? "Available" : t("noAvailability")}
             </span>
           </div>
         </div>

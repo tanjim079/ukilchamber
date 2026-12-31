@@ -18,28 +18,28 @@ const HelpCenter = () => {
       id: 1,
       question: 'How do I book a consultation with a lawyer?',
       answer:
-        'To book a consultation, navigate to a lawyer\'s profile and click the "Book Consultation" button. Follow the steps to select a date, time, and provide details about your legal matter.',
+        'Open a lawyer’s profile, click "Book Consultation", choose a date and an available time, then choose "Pay Now" or "Pay Later". Your booking and its status appear in your profile. An unpaid request that the lawyer has not accepted expires after 3 hours.',
       category: 'booking',
     },
     {
       id: 2,
       question: 'How does the messaging system work?',
       answer:
-        'Our messaging system allows you to communicate directly with lawyers after booking a consultation. You can send messages, share documents, and receive updates about your case.',
+        'Open a lawyer’s profile and click "Message Lawyer". Your conversations are listed under "My Messages" in your profile.',
       category: 'communication',
     },
     {
       id: 3,
       question: 'What payment methods are accepted?',
       answer:
-        'We accept major credit cards, debit cards, and digital payment methods like PayPal and mobile wallets. All payments are processed securely through our payment gateway.',
+        'Payments go through SSLCommerz. The payment page shows the cards and mobile wallets you can use.',
       category: 'payment',
     },
     {
       id: 4,
       question: 'Can I cancel a booked consultation?',
       answer:
-        'Yes, you can cancel a consultation up to 24 hours before the scheduled time. Go to your profile, find the booking, and click "Cancel". Refunds are processed within 5-7 business days.',
+        'Cancelling and refunds are not available on the website yet. Please contact us by phone or email.',
       category: 'booking',
     },
   ];
@@ -93,12 +93,12 @@ const HelpCenter = () => {
           </Link>
 
           <Link
-            to="/messages" // Could link to a support chat
+            to="/contact"
             className="p-6 bg-white rounded-lg shadow-md border hover:shadow-lg hover:border-blue-200 transition-all duration-200"
           >
             <ChatBubbleLeftRightIcon className="h-8 w-8 text-blue-600 mb-4 mx-auto" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2 text-center">Live Chat Support</h3>
-            <p className="text-gray-600 text-center">Chat with our team for instant help</p>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2 text-center">Contact Support</h3>
+            <p className="text-gray-600 text-center">Reach our team by phone or email</p>
           </Link>
 
           <Link
@@ -164,10 +164,10 @@ const HelpCenter = () => {
         <div className="text-center bg-gradient-to-r from-blue-50 to-indigo-100 rounded-lg p-8 shadow-sm">
           <h2 className="text-xl font-semibold text-gray-900 mb-4">Still Need Assistance?</h2>
           <p className="text-gray-600 mb-6">
-            Our support team is available 24/7 to help with any questions or issues.
+            Contact our support team by phone or email.
           </p>
           <Link
-            to="/messages" // Could link to a support chat or contact page
+            to="/contact"
             className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition duration-150 shadow-md"
           >
             Contact Support

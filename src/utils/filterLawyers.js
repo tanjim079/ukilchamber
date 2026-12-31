@@ -87,6 +87,9 @@ export function filterLawyers(lawyers, filters) {
 
       const rate = parseFloat(lawyer.rating) || 0;
 
+      // No rating is not the same as a low rating.
+      if (!rate) return false;
+
       return rate >= min && (!max || rate <= max || max === 5);
 
     });
