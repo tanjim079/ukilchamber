@@ -1,0 +1,14 @@
+.vercel
+.git
+.vscode
+.env*
+*.local
+**/*.local
+**/__pycache__/**
+node_modules
+dist
+supabase
+assistant/*.ps1
+assistant/test*.py
+assistant/smoke.py
+assistant/export_notes.py

@@ -8,6 +8,7 @@ import ClientSignup from "./pages/ClientSignup";
 import LawyerSignup from "./pages/LawyerSignup";
 import LawyerList from "./pages/LawyerList";
 import LegalResources from "./pages/LegalResources";
+import LegalAssistant from "./pages/LegalAssistant";
 import Messages from "./pages/Messages";
 import UserProfile from "./pages/UserProfile";
 import LawyerProfile from "./pages/LawyerProfile";
@@ -37,7 +38,7 @@ import EditProfile from "./pages/EditProfile"
 import Payments from "./components/dashboard/Payment"
 
 // Simple Layout component with Chatbot
-const Layout = ({ children }) => {
+const Layout = ({ children, assistant = false }) => {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const toggleChat = () => setIsChatOpen(!isChatOpen);
 
@@ -45,8 +46,8 @@ const Layout = ({ children }) => {
     <div className="min-h-screen flex flex-col bg-gray-50">
       <Navbar />
       <main className="flex-grow pt-16">
-        <HelpCenterIcon />
-        <ChatbotIcon onClick={toggleChat} />
+        {!assistant && <HelpCenterIcon />}
+        {!assistant && <ChatbotIcon onClick={toggleChat} />}
         {isChatOpen && <ChatInterface onClose={toggleChat} />}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">{children}</div>
       </main>
@@ -97,6 +98,7 @@ const App = () => {
               <Route path="/lawyers" element={<Layout><LawyerList /></Layout>} />
               <Route path="/lawyers/:id" element={<Layout><LawyerProfile /></Layout>} />
               <Route path="/legal-resources" element={<Layout><LegalResources /></Layout>} />
+              <Route path="/legal-assistant" element={<Layout assistant><LegalAssistant /></Layout>} />
               <Route path="/contact" element={<Layout><ContactPage /></Layout>} />
               <Route path="/faq" element={<Layout><FAQPage /></Layout>} />
               <Route path="/blog" element={<Layout><Blog /></Layout>} />
