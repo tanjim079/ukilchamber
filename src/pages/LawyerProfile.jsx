@@ -1,18 +1,23 @@
 import { useState, useEffect } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { StarIcon } from "@heroicons/react/24/solid";
 import { supabase } from "../lib/supabase";
-import { getOrCreateConversation } from "../services/chatService";
+import { useOpenChat } from "../hooks/useOpenChat";
+import { useTranslation } from "../hooks/useTranslation";
+import StatusMessage from "../components/common/StatusMessage";
 
 const LawyerProfile = () => {
 
   const { id } = useParams(); // lawyer id
-  const navigate = useNavigate();
+  const { t } = useTranslation();
+  const openConversation = useOpenChat();
 
   const [lawyer, setLawyer] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("about");
   const [chatLoading, setChatLoading] = useState(false);
+  const [chatError, setChatError] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     fetchLawyer();
@@ -20,13 +25,16 @@ const LawyerProfile = () => {
 
   const fetchLawyer = async () => {
 
+    setLoading(true);
+    setLoadError(false);
+
     try {
 
       const { data, error } = await supabase
         .from("lawyers")
         .select("*")
         .eq("id", id)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
 
@@ -35,6 +43,7 @@ const LawyerProfile = () => {
     } catch (err) {
 
       console.error("Failed to load lawyer:", err);
+      setLoadError(true);
 
     } finally {
 
@@ -53,34 +62,13 @@ const LawyerProfile = () => {
     try {
 
       setChatLoading(true);
-
-      // get logged-in user
-      const {
-        data: { user }
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-
-        alert("Please login first");
-        navigate("/login");
-        return;
-
-      }
-
-      const clientId = user.id;
-      const lawyerId = id;
-
-      // create / get conversation
-      const conversation =
-        await getOrCreateConversation(clientId, lawyerId);
-
-      // open chat page
-      navigate(`/chat/${conversation.id}`);
+      setChatError(false);
+      await openConversation(id);
 
     } catch (err) {
 
       console.error("Chat error:", err);
-      alert("Unable to open chat");
+      setChatError(true);
 
     } finally {
 
@@ -95,6 +83,13 @@ const LawyerProfile = () => {
       <div className="text-center py-20 text-gray-500">
         Loading profile...
       </div>
+    );
+
+  if (loadError)
+    return (
+      <StatusMessage className="text-center my-20" onRetry={fetchLawyer}>
+        {t("loadFailed")}
+      </StatusMessage>
     );
 
   if (!lawyer)
@@ -168,6 +163,8 @@ const LawyerProfile = () => {
           >
             {chatLoading ? "Opening..." : "Message Lawyer"}
           </button>
+
+          {chatError && <StatusMessage>{t("chatOpenFailed")}</StatusMessage>}
 
         </div>
 

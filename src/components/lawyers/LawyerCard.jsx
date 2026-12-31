@@ -1,7 +1,7 @@
 import { StarIcon, ChatBubbleLeftRightIcon, CalendarIcon } from '@heroicons/react/24/solid';
 import { Link } from 'react-router-dom';
 
-const LawyerCard = ({ lawyer }) => {
+const LawyerCard = ({ lawyer, onMessage }) => {
 
   const id = lawyer?.id;
 
@@ -65,12 +65,14 @@ const LawyerCard = ({ lawyer }) => {
           View Profile
         </Link>
 
-        <Link
-          to={`/messages/${id}`}
+        <button
+          type="button"
+          onClick={onMessage}
+          aria-label={`Message ${name}`}
           className="px-4 py-2 border rounded-md flex items-center justify-center"
         >
           <ChatBubbleLeftRightIcon className="h-5 w-5 text-gray-600" />
-        </Link>
+        </button>
       </div>
 
     </div>

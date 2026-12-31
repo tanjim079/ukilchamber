@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "../services/supabaseClient";
 import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "../hooks/useTranslation";
+import StatusMessage from "../components/common/StatusMessage";
 
 const Chat = () => {
 
@@ -12,6 +14,11 @@ const Chat = () => {
   const [selectedConversation, setSelectedConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  // a translation key, or null
+  const [problem, setProblem] = useState(null);
+  const sendingRef = useRef(false);
+  const { t } = useTranslation();
 
   useEffect(() => {
     loadUser();
@@ -34,13 +41,19 @@ const Chat = () => {
 
   const loadConversations = async () => {
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("conversations")
       .select(`
         id,
         lawyer:lawyer_id(first_name,last_name)
       `)
       .eq("client_id", user.id);
+
+    if(error){
+      console.error(error);
+      setProblem("loadFailed");
+      return;
+    }
 
     setConversations(data || []);
 
@@ -58,11 +71,17 @@ const Chat = () => {
 
   const loadMessages = async (conversationId) => {
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("messages")
       .select("*")
       .eq("conversation_id", conversationId)
       .order("created_at");
+
+    if(error){
+      console.error(error);
+      setProblem("messagesLoadFailed");
+      return;
+    }
 
     setMessages(data || []);
 
@@ -70,17 +89,28 @@ const Chat = () => {
 
   const sendMessage = async () => {
 
-    if(!message.trim()) return;
+    if(!message.trim() || sendingRef.current) return;
 
-    await supabase.from("messages").insert({
+    sendingRef.current = true;
+    setSending(true);
+    setProblem(null);
+
+    const { error } = await supabase.from("messages").insert({
       conversation_id: selectedConversation.id,
       sender_id: user.id,
       content: message
     });
 
-    setMessage("");
+    if(error){
+      console.error(error);
+      setProblem("messageNotSent");
+    }else{
+      setMessage("");
+      await loadMessages(selectedConversation.id);
+    }
 
-    loadMessages(selectedConversation.id);
+    sendingRef.current = false;
+    setSending(false);
 
   };
 
@@ -172,6 +202,8 @@ const Chat = () => {
 
         </div>
 
+        {problem && <StatusMessage className="m-4">{t(problem)}</StatusMessage>}
+
         {/* MESSAGE INPUT */}
 
         {selectedConversation && (
@@ -187,7 +219,8 @@ const Chat = () => {
 
             <button
               onClick={sendMessage}
-              className="bg-blue-600 text-white px-4 py-2 rounded"
+              disabled={sending}
+              className="disabled:opacity-50 bg-blue-600 text-white px-4 py-2 rounded"
             >
               Send
             </button>

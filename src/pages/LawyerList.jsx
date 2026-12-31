@@ -1,5 +1,4 @@
 import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
 import LawyerSearch from "../components/lawyers/LawyerSearch";
 import LawyerCard from "../components/lawyers/LawyerCard";
 import Pagination from "../components/common/Pagination";
@@ -9,7 +8,7 @@ import StatusMessage from "../components/common/StatusMessage";
 import { useTranslation } from "../hooks/useTranslation";
 import { filterLawyers } from "../utils/filterLawyers";
 import { getLawyers } from "../services/supabaseApi";
-import { getOrCreateConversation } from "../services/chatService";
+import { useOpenChat } from "../hooks/useOpenChat";
 
 import { useQuery } from '@tanstack/react-query';
 
@@ -18,10 +17,10 @@ const NO_LAWYERS = [];
 
 const LawyerList = () => {
 
-  const navigate = useNavigate();
   const { addNotification } = useNotification();
 
   const { t } = useTranslation();
+  const openConversation = useOpenChat();
 
   const [filters, setFilters] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
@@ -46,9 +45,7 @@ const LawyerList = () => {
 
     try {
 
-      const conversationId = await getOrCreateConversation(lawyerId);
-
-      navigate(`/chat?conversation=${conversationId}`);
+      await openConversation(lawyerId);
 
     } catch (err) {
 
@@ -56,8 +53,7 @@ const LawyerList = () => {
 
       addNotification({
         type: "error",
-        title: "Chat Error",
-        message: "Failed to open chat"
+        message: t("chatOpenFailed")
       });
 
     }

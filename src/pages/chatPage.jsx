@@ -1,33 +1,29 @@
 import { useParams, useNavigate } from "react-router-dom";
 import ChatInterface from "../components/chat/ChatInterface";
 import { supabase } from "../services/supabaseClient";
-import { useEffect, useState } from "react";
+import { useAuth } from "../contexts/AuthContext";
+import { useTranslation } from "../hooks/useTranslation";
+import StatusMessage from "../components/common/StatusMessage";
+import { useCallback, useEffect, useState } from "react";
 
 const ChatPage = () => {
 
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const [user,setUser] = useState(null);
-  const [chatName,setChatName] = useState("");
+  const { user } = useAuth();
+  const { t } = useTranslation();
+  const userId = user.id;
 
-  useEffect(()=>{
+  const [conversation,setConversation] = useState(null);
+  // loading, ready, missing or failed
+  const [status,setStatus] = useState("loading");
 
-    loadUser();
-    loadConversation();
+  const loadConversation = useCallback(async () => {
 
-  },[id]);
+    setStatus("loading");
 
-  const loadUser = async () => {
-
-    const { data } = await supabase.auth.getUser();
-    setUser(data.user);
-
-  };
-
-  const loadConversation = async () => {
-
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("conversations")
       .select(`
         client_id,
@@ -36,34 +32,28 @@ const ChatPage = () => {
         lawyers(first_name,last_name)
       `)
       .eq("id",id)
-      .single();
+      .maybeSingle();
 
-    if(!data) return;
-
-    const { data:userData } = await supabase.auth.getUser();
-    const currentUser = userData.user;
-
-    if(currentUser.id === data.client_id){
-
-      const lawyer = data.lawyers;
-
-      setChatName(
-        `${lawyer?.first_name || ""} ${lawyer?.last_name || ""}`
-      );
-
-    }else{
-
-      const client = data.clients;
-
-      setChatName(
-        `${client?.first_name || ""} ${client?.last_name || ""}`
-      );
-
+    if(error){
+      console.error(error);
+      setStatus("failed");
+      return;
     }
 
-  };
+    const isMember = data && [data.client_id,data.lawyer_id].includes(userId);
 
-  if(!user){
+    setConversation(data);
+    setStatus(isMember ? "ready" : "missing");
+
+  },[id,userId]);
+
+  useEffect(()=>{
+
+    loadConversation();
+
+  },[loadConversation]);
+
+  if(status === "loading"){
 
     return(
       <div className="p-10 text-center">
@@ -72,6 +62,12 @@ const ChatPage = () => {
     );
 
   }
+
+  const other = userId === conversation?.client_id
+    ? conversation?.lawyers
+    : conversation?.clients;
+
+  const chatName = `${other?.first_name || ""} ${other?.last_name || ""}`;
 
   return(
 
@@ -90,8 +86,17 @@ const ChatPage = () => {
 
       </div>
 
+      {status === "failed" && (
+        <StatusMessage onRetry={loadConversation}>{t("loadFailed")}</StatusMessage>
+      )}
+
+      {status === "missing" && (
+        <StatusMessage>{t("chatNotFound")}</StatusMessage>
+      )}
+
       {/* CHAT CARD */}
 
+      {status === "ready" && (
       <div className="bg-white border rounded-lg shadow">
 
         {/* CHAT HEADER */}
@@ -116,12 +121,14 @@ const ChatPage = () => {
 
           <ChatInterface
             conversationId={id}
-            userId={user.id}
+            userId={userId}
+            conversation={conversation}
           />
 
         </div>
 
       </div>
+      )}
 
     </div>
 

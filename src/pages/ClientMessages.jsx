@@ -1,19 +1,25 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../services/supabaseClient";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "../hooks/useTranslation";
+import StatusMessage from "../components/common/StatusMessage";
 
 const ClientMessages = () => {
 
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     loadMessages();
   }, []);
 
   const loadMessages = async () => {
+
+    setLoadError(false);
 
     try {
 
@@ -41,6 +47,7 @@ const ClientMessages = () => {
     } catch (err) {
 
       console.error(err);
+      setLoadError(true);
 
     } finally {
 
@@ -81,7 +88,11 @@ const ClientMessages = () => {
 
       </div>
 
-      {conversations.length === 0 && (
+      {loadError && (
+        <StatusMessage onRetry={loadMessages}>{t("loadFailed")}</StatusMessage>
+      )}
+
+      {conversations.length === 0 && !loadError && (
 
         <p className="text-gray-500">
           No conversations yet
