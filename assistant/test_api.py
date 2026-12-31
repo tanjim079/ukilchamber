@@ -1,9 +1,13 @@
 import os
 import json
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from api import app, httpx, grounded, conversation, gemini_contents
+
+
+MOCK_MCP = str(Path(__file__).with_name("test_mcp_server.py"))
 
 
 class ChatTest(unittest.IsolatedAsyncioTestCase):
@@ -22,7 +26,7 @@ class ChatTest(unittest.IsolatedAsyncioTestCase):
             return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": text}]}}]})
 
         with patch.dict(os.environ, VITE_SUPABASE_URL="https://test.local",
-                        VITE_SUPABASE_ANON_KEY="anon", GEMINI_API_KEY="fake"):
+                        VITE_SUPABASE_ANON_KEY="anon", MCP_SERVER=MOCK_MCP, GEMINI_API_KEY="fake"):
             async with app.router.lifespan_context(app):
                 self.assertEqual(len(app.state.rows), 5)
                 async with httpx.AsyncClient(transport=httpx.MockTransport(fake)) as upstream:
@@ -57,7 +61,7 @@ class ChatTest(unittest.IsolatedAsyncioTestCase):
             return httpx.Response(200, json={"choices": [{"message": {"content": body}}]})
 
         with patch.dict(os.environ, VITE_SUPABASE_URL="https://test.local",
-                        VITE_SUPABASE_ANON_KEY="anon", GROQ_API_KEY="test-key"):
+                        VITE_SUPABASE_ANON_KEY="anon", MCP_SERVER=MOCK_MCP, GROQ_API_KEY="test-key"):
             async with app.router.lifespan_context(app):
                 async with httpx.AsyncClient(transport=httpx.MockTransport(fake)) as upstream:
                     app.state.client = upstream

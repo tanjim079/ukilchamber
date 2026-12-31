@@ -40,7 +40,7 @@ unrelated question gives no invented source. Cloud models receive excerpts of up
 retains up to 20 turns in memory only. The backend sends the question and five
 unofficial notes to Gemini. It checks source IDs, but cannot verify every claim.
 
-For offline tests set MCP_SERVER to the absolute path of server.py, then run
+The tests need no MCP_SERVER: they start test_mcp_server.py themselves. Run
 python -m unittest -v test_api from assistant using the MCP environment.
 Supabase and Gemini are mocked. The MCP subprocess is real.
 
