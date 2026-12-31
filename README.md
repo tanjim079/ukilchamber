@@ -265,14 +265,34 @@ npm install
 
 # 🔐 Environment Variables
 
-Create a `.env` file in the root directory.
+| Where | Configuration | Database |
+|---|---|---|
+| Local development | `.env.local` (not in git) | Mock on your own machine |
+| Automated tests | Fixed in `config/envGuard.js` | Mock only; other hosts are blocked |
+| Staging | `.env.local` or the host's settings, with `SUPABASE_TARGET=staging` | A separate Supabase project |
+| Production | Hosting platform settings | Live project |
 
-Example:
+Local setup:
 
+```bash
+cp .env.example .env.local
 ```
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_supabase_key
+
+Start the mock database in one terminal:
+
+```bash
+npm run mock:api
 ```
+
+Start the site in another:
+
+```bash
+npm run dev
+```
+
+Sign in with `client@example.test` or `lawyer@example.test`, password `local-test-pass`. The mock keeps its data in memory and forgets it when stopped.
+
+`npm run dev` and `npm run preview` stop with an `[env-guard]` message if they would use the live project from `.env`. Variables set in your shell win over every `.env` file, so clear `VITE_SUPABASE_URL` there if the message is unexpected.
 
 These are required for authentication and database communication.
 
