@@ -1,21 +1,12 @@
 import { supabase } from "../lib/supabase";
 
+// Throws on failure, so callers can tell "no lawyers" from "could not load".
 export const getLawyers = async () => {
-  try {
-    const { data, error } = await supabase
-      .from("lawyers")
-      .select("*");
+  const { data, error } = await supabase
+    .from("lawyers")
+    .select("*");
 
-    if (error) {
-      console.error("Supabase error:", error);
-      return [];
-    }
+  if (error) throw error;
 
-    console.log("Lawyers from DB:", data);
-    return data;
-
-  } catch (err) {
-    console.error(err);
-    return [];
-  }
+  return data;
 };

@@ -1,0 +1,87 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { screen, configure } from '@testing-library/dom';
+import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
+import { createMockSupabase } from './mock-supabase.mjs';
+
+export const IDS = {
+  client: '11111111-1111-4111-8111-111111111111',
+  lawyer: '22222222-2222-4222-8222-222222222222',
+  lawyerWithoutFee: '33333333-3333-4333-8333-333333333333',
+  conversation: '55555555-5555-4555-8555-555555555555',
+};
+
+// Runs updates caused by queries and clicks inside act(), as React expects.
+configure({
+  asyncWrapper: async (run) => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      return await run();
+    } finally {
+      globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    }
+  },
+  eventWrapper: (run) => {
+    let result;
+    act(() => {
+      result = run();
+    });
+    return result;
+  },
+});
+
+// Starts a private mock database, then loads the app. The order matters:
+// the Supabase client reads its address when it is first loaded.
+export async function startBackend() {
+  const server = createMockSupabase();
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  vi.stubEnv('VITE_SUPABASE_URL', url);
+  await import('../src/App.jsx'); // slow the first time, so not inside a test
+  window.HTMLElement.prototype.scrollIntoView = () => {};
+  const json = (path) => fetch(url + path).then((r) => r.json());
+  return {
+    db: () => json('/_db'),
+    log: () => json('/_log'), // also clears it
+    set: (options) => fetch(`${url}/_set`, { method: 'POST', body: JSON.stringify(options) }),
+    stop: () => server.close(),
+  };
+}
+
+let mounted = [];
+
+export async function show(path, { state } = {}) {
+  const { default: App } = await import('../src/App.jsx');
+  window.history.replaceState(state ? { usr: state } : null, '', path);
+  const div = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(div);
+  const client = new QueryClient();
+  mounted.push(() => {
+    act(() => root.unmount());
+    div.remove();
+    client.clear();
+  });
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <App />
+      </QueryClientProvider>
+    )
+  );
+}
+
+export const hide = () => mounted.splice(0).forEach((undo) => undo());
+
+export async function signIn(role) {
+  const { supabase } = await import('../src/services/supabaseClient');
+  await supabase.auth.signInWithPassword({ email: `${role}@example.test`, password: 'local-test-pass' });
+}
+
+export async function signOut() {
+  const { supabase } = await import('../src/services/supabaseClient');
+  await supabase.auth.signOut();
+}
+
+export { screen, userEvent };

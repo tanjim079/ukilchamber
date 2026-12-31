@@ -109,7 +109,8 @@ export function createMockSupabase() {
   };
   let log = [],
     fail = {},
-    delay = {};
+    delay = {},
+    empty = [];
   const uo = (e) => ({
     id: users[e].id,
     aud: 'authenticated',
@@ -164,6 +165,7 @@ export function createMockSupabase() {
       if (p === '/_set') {
         fail = J.fail || {};
         delay = J.delay || {};
+          empty = J.empty || [];
         return s(200, {});
       }
       log.push({
@@ -221,7 +223,7 @@ export function createMockSupabase() {
             ? s(c, rows[0])
             : s(406, { code: 'PGRST116', message: '0 rows' })
           : s(c, rows, { 'content-range': `0-${rows.length}/${rows.length}` });
-      let rows = T;
+      let rows = empty.includes(t) ? [] : T;
       for (const [a, v] of u.searchParams) {
         if (['select', 'order', 'limit', 'offset', 'columns', 'on_conflict'].includes(a)) continue;
         if (v.startsWith('eq.')) rows = rows.filter((x) => String(x[a]) === v.slice(3));

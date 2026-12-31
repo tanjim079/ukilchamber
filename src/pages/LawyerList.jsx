@@ -1,49 +1,42 @@
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import LawyerSearch from "../components/lawyers/LawyerSearch";
 import LawyerCard from "../components/lawyers/LawyerCard";
 import Pagination from "../components/common/Pagination";
 import { LawyerCardSkeleton } from "../components/common/Skeleton";
 import { useNotification } from "../contexts/NotificationContext";
+import StatusMessage from "../components/common/StatusMessage";
+import { useTranslation } from "../hooks/useTranslation";
+import { filterLawyers } from "../utils/filterLawyers";
 import { getLawyers } from "../services/supabaseApi";
 import { getOrCreateConversation } from "../services/chatService";
 
 import { useQuery } from '@tanstack/react-query';
 
-const LawyerList = () => {
+// One shared array: a new [] on every render would change the memo below each time.
+const NO_LAWYERS = [];
 
-  console.log("LawyerList loaded");
+const LawyerList = () => {
 
   const navigate = useNavigate();
   const { addNotification } = useNotification();
 
-  const [filteredLawyers, setFilteredLawyers] = useState([]);
+  const { t } = useTranslation();
+
+  const [filters, setFilters] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const { data: lawyers = [], isLoading: loading, error } = useQuery({
+  const { data: lawyers = NO_LAWYERS, isPending, isError, isFetching, refetch } = useQuery({
     queryKey: ['lawyers'],
-    queryFn: async () => {
-      const data = await getLawyers();
-      if (!data) throw new Error("No data returned");
-      return data;
-    },
+    queryFn: getLawyers,
+    retry: 1,
+    networkMode: 'always', // fail visibly when offline instead of waiting forever
   });
 
-  useEffect(() => {
-    if (error) {
-      console.error(error);
-      addNotification({
-        type: "error",
-        title: "Error",
-        message: "Failed to fetch lawyers. Please try again."
-      });
-    }
-  }, [error, addNotification]);
+  const loading = isPending || (isError && isFetching);
 
-  useEffect(() => {
-    setFilteredLawyers(lawyers);
-  }, [lawyers]);
+  const filteredLawyers = useMemo(() => filterLawyers(lawyers, filters), [lawyers, filters]);
 
   // -----------------------------
   // CHAT OPEN FUNCTION
@@ -77,100 +70,7 @@ const LawyerList = () => {
 
   const handleSearch = (searchData) => {
 
-    const {
-      searchQuery,
-      specialization,
-      experience,
-      location,
-      priceRange,
-      rating
-    } = searchData;
-
-    let filtered = [...lawyers];
-
-    if (searchQuery) {
-
-      const query = searchQuery.toLowerCase();
-
-      filtered = filtered.filter((lawyer) => {
-        const fullName = `${lawyer?.first_name || ""} ${lawyer?.last_name || ""}`.toLowerCase();
-        return (
-          fullName.includes(query) ||
-          lawyer?.specialization?.toLowerCase().includes(query) ||
-          lawyer?.location?.toLowerCase().includes(query)
-        );
-      });
-
-    }
-
-    if (specialization) {
-
-      filtered = filtered.filter(
-        (lawyer) =>
-          lawyer.specialization?.toLowerCase() ===
-          specialization.toLowerCase()
-      );
-
-    }
-
-    if (experience) {
-
-      const [min, max] = experience
-        .split("-")
-        .map((num) => (num === "plus" ? Infinity : parseInt(num)));
-
-      filtered = filtered.filter((lawyer) => {
-
-        const years = parseInt(lawyer.experience) || 0;
-
-        return years >= min && (!max || years <= max || max === Infinity);
-
-      });
-
-    }
-
-    if (location) {
-
-      filtered = filtered.filter(
-        (lawyer) =>
-          lawyer.location?.toLowerCase() === location.toLowerCase()
-      );
-
-    }
-
-    if (priceRange) {
-
-      const [min, max] = priceRange
-        .split("-")
-        .map((num) => (num === "plus" ? Infinity : parseInt(num)));
-
-      filtered = filtered.filter((lawyer) => {
-
-        const fee = parseInt(lawyer.consultation_fee) || 0;
-
-        return fee >= min && (!max || fee <= max || max === Infinity);
-
-      });
-
-    }
-
-    if (rating) {
-
-      const [min, max] = rating
-        .split("-")
-        .map((num) => (num === "plus" ? 5 : parseFloat(num)));
-
-      filtered = filtered.filter((lawyer) => {
-
-        const rate = parseFloat(lawyer.rating) || 0;
-
-        return rate >= min && (!max || rate <= max || max === 5);
-
-      });
-
-    }
-
-    setFilteredLawyers(filtered);
+    setFilters(searchData);
     setCurrentPage(1);
 
   };
@@ -219,7 +119,15 @@ const LawyerList = () => {
 
       </div>
 
-      {!loading && filteredLawyers.length === 0 && (
+      {isError && !loading && (
+
+        <StatusMessage className="text-center mb-8" onRetry={() => refetch()}>
+          {t("lawyersLoadFailed")}
+        </StatusMessage>
+
+      )}
+
+      {!loading && !isError && filteredLawyers.length === 0 && (
 
         <div className="text-center py-12">
 

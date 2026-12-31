@@ -11,6 +11,7 @@ export default defineConfig(({ mode }) => {
     test: {
       env: TEST_ENV,
       setupFiles: ['./tests/setup.js'],
+      hookTimeout: 30000,
     },
   }
 })

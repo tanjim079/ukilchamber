@@ -242,6 +242,10 @@ export const translations = {
     // Language
     language: 'Language',
 
+
+    // Status messages
+    tryAgain: "Try again",
+    lawyersLoadFailed: "We could not load the lawyer list. Please check your connection and try again.",
   },
   bn: {
 
@@ -480,5 +484,8 @@ export const translations = {
     masumHossain: "মাসুম হোসেন",
     raihanSarker: "রাইহান সরকার",
 
+    // Status messages
+    tryAgain: "আবার চেষ্টা করুন",
+    lawyersLoadFailed: "আইনজীবীদের তালিকা আনা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
   }
 };
