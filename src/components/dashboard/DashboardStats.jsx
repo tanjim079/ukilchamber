@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../services/supabaseClient";
+import { useTranslation } from "../../hooks/useTranslation";
+import StatusMessage from "../common/StatusMessage";
 import { Calendar, Users, FileText, Briefcase } from "lucide-react";
 
 const DashboardStats = () => {
+
+  const { t } = useTranslation();
+  const [loadError, setLoadError] = useState(false);
 
   const [stats, setStats] = useState({
     totalConsultations: 0,
@@ -17,16 +22,25 @@ const DashboardStats = () => {
 
   const fetchStats = async () => {
 
+    setLoadError(false);
+
     const { data: userData } = await supabase.auth.getUser();
     const user = userData?.user;
 
     if (!user) return;
 
     // BOOKINGS
-    const { data: bookings } = await supabase
+    const { data: bookings, error } = await supabase
       .from("bookings")
       .select("*")
       .eq("lawyer_id", user.id);
+
+    // Zeroes after a failed request would be wrong.
+    if (error) {
+      console.error(error);
+      setLoadError(true);
+      return;
+    }
 
     // PENDING
     const { data: pending } = await supabase
@@ -79,6 +93,9 @@ const DashboardStats = () => {
       color: "bg-purple-500",
     },
   ];
+
+  if (loadError)
+    return <StatusMessage onRetry={fetchStats}>{t("loadFailed")}</StatusMessage>;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-6">

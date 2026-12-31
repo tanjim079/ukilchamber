@@ -1,65 +1,20 @@
-import { useState } from 'react';
 import {
     MapPinIcon,
     EnvelopeIcon,
     PhoneIcon,
     PaperAirplaneIcon,
 } from '@heroicons/react/24/outline';
+import StatusMessage from '../components/common/StatusMessage';
+import { useTranslation } from '../hooks/useTranslation';
 
 const ContactPage = () => {
-    const [formData, setFormData] = useState({
-        name: '',
-        email: '',
-        subject: '',
-        message: '',
-    });
-    const [errors, setErrors] = useState({});
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [submissionStatus, setSubmissionStatus] = useState(null);
+    const { t } = useTranslation();
 
     const contactInfo = {
         email: 'ukilchambers@gmail.com',
         facebook: 'https://www.facebook.com/profile.php?id=61573513772371',
         address: 'Bangladesh, Rajshahi, Bangladesh, 6204', // Placeholder; update with your actual address
         phone: '+880 1609-812584', // Placeholder; update with your actual phone number
-    };
-
-    const validateForm = () => {
-        const newErrors = {};
-        if (!formData.name.trim()) newErrors.name = 'Name is required';
-        if (!formData.email.trim()) {
-            newErrors.email = 'Email is required';
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-            newErrors.email = 'Invalid email format';
-        }
-        if (!formData.subject.trim()) newErrors.subject = 'Subject is required';
-        if (!formData.message.trim()) newErrors.message = 'Message is required';
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (!validateForm()) return;
-
-        setIsSubmitting(true);
-        try {
-            // Simulate API call (replace with actual backend endpoint)
-            await new Promise((resolve) => setTimeout(resolve, 1000));
-            setSubmissionStatus('success');
-            setFormData({ name: '', email: '', subject: '', message: '' });
-        } catch (error) {
-            setSubmissionStatus('error');
-            console.error('Submission failed:', error);
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({ ...prev, [name]: value }));
-        setErrors((prev) => ({ ...prev, [name]: '' }));
     };
 
     return (
@@ -128,7 +83,9 @@ const ContactPage = () => {
                     {/* Contact Form */}
                     <div className="bg-white rounded-lg shadow-md p-6 border border-gray-100">
                         <h2 className="text-2xl font-semibold text-gray-900 mb-6">Send Us a Message</h2>
-                        <form onSubmit={handleSubmit} className="space-y-6">
+                        {/* Messages have nowhere to go yet, so the form must not accept any. */}
+                        <StatusMessage type="info" className="mb-6">{t('contactFormUnavailable')}</StatusMessage>
+                        <fieldset disabled className="space-y-6 opacity-60">
                             <div>
                                 <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
                                     Name
@@ -137,13 +94,9 @@ const ContactPage = () => {
                                     type="text"
                                     id="name"
                                     name="name"
-                                    value={formData.name}
-                                    onChange={handleChange}
-                                    className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition duration-150 ${errors.name ? 'border-red-500' : 'border-gray-300'
-                                        }`}
+                                    className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none transition duration-150 cursor-not-allowed"
                                     placeholder="Your full name"
                                 />
-                                {errors.name && <p className="text-sm text-red-500 mt-1">{errors.name}</p>}
                             </div>
 
                             <div>
@@ -154,13 +107,9 @@ const ContactPage = () => {
                                     type="email"
                                     id="email"
                                     name="email"
-                                    value={formData.email}
-                                    onChange={handleChange}
-                                    className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition duration-150 ${errors.email ? 'border-red-500' : 'border-gray-300'
-                                        }`}
+                                    className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none transition duration-150 cursor-not-allowed"
                                     placeholder="your@email.com"
                                 />
-                                {errors.email && <p className="text-sm text-red-500 mt-1">{errors.email}</p>}
                             </div>
 
                             <div>
@@ -171,13 +120,9 @@ const ContactPage = () => {
                                     type="text"
                                     id="subject"
                                     name="subject"
-                                    value={formData.subject}
-                                    onChange={handleChange}
-                                    className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition duration-150 ${errors.subject ? 'border-red-500' : 'border-gray-300'
-                                        }`}
+                                    className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none transition duration-150 cursor-not-allowed"
                                     placeholder="Reason for contact"
                                 />
-                                {errors.subject && <p className="text-sm text-red-500 mt-1">{errors.subject}</p>}
                             </div>
 
                             <div>
@@ -187,37 +132,20 @@ const ContactPage = () => {
                                 <textarea
                                     id="message"
                                     name="message"
-                                    value={formData.message}
-                                    onChange={handleChange}
                                     rows={4}
-                                    className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition duration-150 ${errors.message ? 'border-red-500' : 'border-gray-300'
-                                        }`}
+                                    className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none transition duration-150 cursor-not-allowed"
                                     placeholder="Your message here..."
                                 />
-                                {errors.message && <p className="text-sm text-red-500 mt-1">{errors.message}</p>}
                             </div>
 
                             <button
-                                type="submit"
-                                disabled={isSubmitting}
-                                className={`w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition duration-150 shadow-md ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
-                                    }`}
+                                type="button"
+                                className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg shadow-md cursor-not-allowed"
                             >
-                                {isSubmitting ? 'Sending...' : 'Send Message'}
+                                Send Message
                                 <PaperAirplaneIcon className="h-5 w-5 ml-2 inline" />
                             </button>
-
-                            {submissionStatus === 'success' && (
-                                <p className="text-green-600 text-center mt-4">
-                                    Thank you! Your message has been sent successfully.
-                                </p>
-                            )}
-                            {submissionStatus === 'error' && (
-                                <p className="text-red-600 text-center mt-4">
-                                    Oops! Something went wrong. Please try again.
-                                </p>
-                            )}
-                        </form>
+                        </fieldset>
                     </div>
                 </div>
 

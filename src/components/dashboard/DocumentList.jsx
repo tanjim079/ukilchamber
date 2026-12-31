@@ -1,7 +1,12 @@
 import { useEffect,useState } from "react"
 import { supabase } from "../../services/supabaseClient"
+import { useTranslation } from "../../hooks/useTranslation"
+import StatusMessage from "../common/StatusMessage"
 
 const DocumentList = () => {
+
+  const { t } = useTranslation()
+  const [loadError, setLoadError] = useState(false)
 
 const [documents,setDocuments] = useState([])
 
@@ -13,18 +18,29 @@ loadDocuments()
 
 async function loadDocuments(){
 
-const { data:userData } = await supabase.auth.getUser()
-const lawyerId = userData.user.id
+setLoadError(false)
 
-const { data } = await supabase
+const { data:userData } = await supabase.auth.getUser()
+const lawyerId = userData.user?.id
+
+const { data, error } = await supabase
 .from("documents")
 .select("*")
 .eq("lawyer_id",lawyerId)
 .order("created_at",{ascending:false})
 
+if(error){
+console.error(error)
+setLoadError(true)
+return
+}
+
 setDocuments(data || [])
 
 }
+
+if(loadError)
+return <StatusMessage onRetry={loadDocuments}>{t("loadFailed")}</StatusMessage>
 
 return(
 

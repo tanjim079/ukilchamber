@@ -1,13 +1,19 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../services/supabaseClient";
 import { useNavigate } from "react-router-dom";   // ✅ ADDED
+import { useTranslation } from "../hooks/useTranslation";
+import StatusMessage from "../components/common/StatusMessage";
 
 const LawyerBookings = () => {
 
   const navigate = useNavigate();   // ✅ ADDED
+  const { t } = useTranslation();
 
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [updateError, setUpdateError] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
 
   useEffect(() => {
     fetchBookings();
@@ -18,15 +24,21 @@ const LawyerBookings = () => {
     const { data: userData } = await supabase.auth.getUser();
     const lawyer = userData?.user;
 
-    if (!lawyer) return;
+    if (!lawyer) {
+      setLoadError(true);
+      setLoading(false);
+      return;
+    }
 
-    const { data: bookingData } = await supabase
+    const { data: bookingData, error } = await supabase
       .from("bookings")
       .select("*")
       .eq("lawyer_id", lawyer.id)
       .order("booking_date", { ascending: true });
 
-    if (!bookingData) {
+    if (error) {
+      console.error(error);
+      setLoadError(true);
       setLoading(false);
       return;
     }
@@ -52,12 +64,31 @@ const LawyerBookings = () => {
     );
 
     setBookings(updated);
+    setLoadError(false);
     setLoading(false);
   };
 
   const updateStatus = async (id, status) => {
-    await supabase.from("bookings").update({ status }).eq("id", id);
-    fetchBookings();
+    if (updatingId) return;
+
+    setUpdatingId(id);
+    setUpdateError(false);
+
+    const { data, error } = await supabase
+      .from("bookings")
+      .update({ status })
+      .eq("id", id)
+      .select("id");
+
+    // An update that matches no row is not reported as an error.
+    if (error || data.length === 0) {
+      console.error(error);
+      setUpdateError(true);
+    } else {
+      await fetchBookings();
+    }
+
+    setUpdatingId(null);
   };
 
   const getStatusStyle = (status) => {
@@ -93,6 +124,13 @@ const LawyerBookings = () => {
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">Booking Requests</h1>
         </div>
+
+        {loadError && (
+          <StatusMessage className="mb-6" onRetry={fetchBookings}>{t("loadFailed")}</StatusMessage>
+        )}
+        {updateError && (
+          <StatusMessage className="mb-6">{t("statusUpdateFailed")}</StatusMessage>
+        )}
 
         {/* STATS */}
         <div className="grid md:grid-cols-3 gap-4 mb-8">
@@ -193,14 +231,16 @@ const LawyerBookings = () => {
                             <div className="flex gap-2">
                               <button
                                 onClick={()=>updateStatus(b.id,"accepted")}
-                                className="bg-green-600 hover:bg-green-700 text-white px-4 py-1 rounded-md text-sm"
+                                disabled={updatingId !== null}
+                                className="bg-green-600 hover:bg-green-700 text-white px-4 py-1 rounded-md text-sm disabled:opacity-50"
                               >
                                 Accept
                               </button>
 
                               <button
                                 onClick={()=>updateStatus(b.id,"rejected")}
-                                className="bg-red-600 hover:bg-red-700 text-white px-4 py-1 rounded-md text-sm"
+                                disabled={updatingId !== null}
+                                className="bg-red-600 hover:bg-red-700 text-white px-4 py-1 rounded-md text-sm disabled:opacity-50"
                               >
                                 Reject
                               </button>

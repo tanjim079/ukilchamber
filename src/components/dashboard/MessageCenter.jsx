@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../services/supabaseClient";
+import { useTranslation } from "../../hooks/useTranslation";
+import StatusMessage from "../common/StatusMessage";
 import { useNavigate } from "react-router-dom";
 
 const MessageCenter = () => {
+
+  const { t } = useTranslation();
+  const [loadError, setLoadError] = useState(false);
 
   const navigate = useNavigate();
 
@@ -16,6 +21,8 @@ const MessageCenter = () => {
   },[]);
 
   const getLawyer = async () => {
+
+    setLoadError(false);
 
     const { data } = await supabase.auth.getUser();
 
@@ -50,6 +57,7 @@ const MessageCenter = () => {
     }catch(err){
 
       console.error(err);
+      setLoadError(true);
 
     }finally{
 
@@ -62,6 +70,12 @@ const MessageCenter = () => {
   if(loading){
 
     return <div>Loading messages...</div>
+
+  }
+
+  if(loadError){
+
+    return <StatusMessage onRetry={getLawyer}>{t("loadFailed")}</StatusMessage>
 
   }
 

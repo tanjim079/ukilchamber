@@ -3,6 +3,8 @@ import { supabase } from "../services/supabaseClient";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { initiatePayment } from "../services/paymentService";
 import { useNotification } from "../contexts/NotificationContext";
+import { useTranslation } from "../hooks/useTranslation";
+import StatusMessage from "../components/common/StatusMessage";
 
 const Profile = () => {
 
@@ -10,10 +12,13 @@ const Profile = () => {
   const [client, setClient] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [payingId, setPayingId] = useState(null);
 
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { addNotification } = useNotification();
+  const { t } = useTranslation();
 
   useEffect(() => {
     const paymentStatus = searchParams.get("payment");
@@ -40,6 +45,8 @@ const Profile = () => {
   //////////////////////////////////////////////////////
   const loadData = async () => {
 
+    setLoadError(false);
+
     try {
 
       const { data: userData } = await supabase.auth.getUser();
@@ -50,25 +57,31 @@ const Profile = () => {
       setAuthUser(user);
 
       // ✅ client
-      const { data: clientData } = await supabase
+      const { data: clientData, error: clientError } = await supabase
         .from("clients")
         .select("*")
         .eq("id", user.id)
-        .single();
+        .maybeSingle();
+
+      if (clientError) throw clientError;
 
       setClient(clientData);
 
       // ✅ bookings
-      const { data: bookingData } = await supabase
+      const { data: bookingData, error: bookingError } = await supabase
         .from("bookings")
         .select("*")
         .eq("client_id", user.id)
         .order("booking_date", { ascending: true });
 
+      if (bookingError) throw bookingError;
+
       // ✅ lawyers (IMPORTANT)
-      const { data: lawyersData } = await supabase
+      const { data: lawyersData, error: lawyersError } = await supabase
         .from("lawyers")
         .select("id, consultation_fee");
+
+      if (lawyersError) throw lawyersError;
 
       // ✅ merge bookings + fee
       let mergedBookings = (bookingData || []).map(b => {
@@ -99,6 +112,7 @@ const Profile = () => {
 
     } catch (err) {
       console.error("Profile load error:", err);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -110,6 +124,9 @@ const Profile = () => {
   //////////////////////////////////////////////////////
   const handlePayNow = async (booking) => {
 
+    if (payingId) return;
+    setPayingId(booking.id);
+
     try {
 
       const { data: userData } = await supabase.auth.getUser();
@@ -118,6 +135,7 @@ const Profile = () => {
       const amount = booking.consultation_fee;
 
       if (!amount) {
+        setPayingId(null);
         alert("Consultation fee not found");
         return;
       }
@@ -130,18 +148,19 @@ const Profile = () => {
         booking_id: booking.id
       });
 
-      console.log("PAYMENT RESPONSE:", paymentData);
-
       if (paymentData?.GatewayPageURL) {
         window.location.href = paymentData.GatewayPageURL;
-      } else {
-        alert("Payment failed: No Gateway URL");
+        return; // leave the button disabled while the browser moves on
       }
+
+      alert("Payment failed: No Gateway URL");
 
     } catch (err) {
       console.error("PAYMENT ERROR:", err);
       alert("Payment error");
     }
+
+    setPayingId(null);
 
   };
 
@@ -163,6 +182,10 @@ const Profile = () => {
   return (
 
     <div className="max-w-6xl mx-auto p-6">
+
+      {loadError && (
+        <StatusMessage className="mb-6" onRetry={loadData}>{t("loadFailed")}</StatusMessage>
+      )}
 
       {/* HEADER */}
       <div className="bg-gradient-to-r from-blue-600 to-indigo-600 h-32 rounded-lg relative mb-12">
@@ -216,7 +239,7 @@ const Profile = () => {
             My Consultations
           </h2>
 
-          {bookings.length === 0 && (
+          {bookings.length === 0 && !loadError && (
             <p className="text-gray-500">No consultations yet</p>
           )}
 
@@ -304,7 +327,8 @@ const Profile = () => {
                         return (
                           <button
                             onClick={() => handlePayNow(b)}
-                            className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded whitespace-nowrap"
+                            disabled={payingId !== null}
+                            className="disabled:opacity-50 bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded whitespace-nowrap"
                           >
                             Pay Now
                           </button>

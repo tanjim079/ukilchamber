@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../services/supabaseClient";
+import { useTranslation } from "../../hooks/useTranslation";
+import StatusMessage from "../common/StatusMessage";
 
 const Payments = () => {
+
+  const { t } = useTranslation();
 
   const [payments, setPayments] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     loadPayments();
@@ -16,31 +21,46 @@ const Payments = () => {
   //////////////////////////////////////////////////////
   const loadPayments = async () => {
 
+    setLoading(true);
+    setLoadError(false);
+
     const { data: userData } = await supabase.auth.getUser();
     const user = userData?.user;
 
-    if (!user) return;
+    if (!user) {
+      setLoadError(true);
+      setLoading(false);
+      return;
+    }
 
     //////////////////////////////////////////////////////
     // GET LAWYER CONSULTATION FEE
     //////////////////////////////////////////////////////
-    const { data: lawyer } = await supabase
+    const { data: lawyer, error: lawyerError } = await supabase
       .from("lawyers")
       .select("consultation_fee")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
     const fee = lawyer?.consultation_fee || 0;
 
     //////////////////////////////////////////////////////
     // GET PAID BOOKINGS
     //////////////////////////////////////////////////////
-    const { data: bookings } = await supabase
+    const { data: bookings, error: bookingsError } = await supabase
       .from("bookings")
       .select("*")
       .eq("lawyer_id", user.id)
       .eq("payment_status", "paid")
       .order("booking_date", { ascending: false });
+
+    // Showing 0 BDT after a failed request would be wrong.
+    if (lawyerError || bookingsError) {
+      console.error(lawyerError || bookingsError);
+      setLoadError(true);
+      setLoading(false);
+      return;
+    }
 
     const list = (bookings || []).map(b => ({
       ...b,
@@ -60,6 +80,14 @@ const Payments = () => {
 
   if (loading) {
     return <div className="p-6">Loading payments...</div>;
+  }
+
+  if (loadError) {
+    return (
+      <div className="p-6">
+        <StatusMessage onRetry={loadPayments}>{t("loadFailed")}</StatusMessage>
+      </div>
+    );
   }
 
   return (

@@ -1,10 +1,18 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../services/supabaseClient'
 import { Link } from 'react-router-dom'
+import { useTranslation } from '../hooks/useTranslation'
+import StatusMessage from '../components/common/StatusMessage'
 
 const EditLawyerProfile = () => {
 
+const { t } = useTranslation()
+
 const [loading,setLoading] = useState(false)
+// loading, ready or failed
+const [profileState,setProfileState] = useState('loading')
+// saved or failed
+const [saveResult,setSaveResult] = useState(null)
 
 const [firstName,setFirstName] = useState('')
 const [lastName,setLastName] = useState('')
@@ -50,19 +58,28 @@ fetchProfile()
 
 const fetchProfile = async ()=>{
 
+setProfileState('loading')
+
 const { data:userData } = await supabase.auth.getUser()
 const user = userData?.user
 
 if(!user){
-alert("Login required")
+setProfileState('failed')
 return
 }
 
-let { data } = await supabase
+let { data, error } = await supabase
 .from("lawyers")
 .select("*")
 .eq("id",user.id)
-.single()
+.maybeSingle()
+
+// Only a confirmed missing row may be created, never after a failed read.
+if(error){
+console.error(error)
+setProfileState('failed')
+return
+}
 
 if(!data){
 
@@ -83,7 +100,10 @@ data = res.data
 
 }
 
-if(data){
+if(!data){
+setProfileState('failed')
+return
+}
 
 setFirstName(data.first_name || '')
 setLastName(data.last_name || '')
@@ -95,8 +115,7 @@ setFee(data.consultation_fee || '')
 setAbout(data.about || '')
 setExpertise(data.expertise ? data.expertise.join(', ') : '')
 setAvailability(data.availability || defaultAvailability)
-
-}
+setProfileState('ready')
 
 }
 
@@ -135,12 +154,13 @@ return {
 const handleSave = async ()=>{
 
 setLoading(true)
+setSaveResult(null)
 
 const { data:userData } = await supabase.auth.getUser()
 const user = userData?.user
 
 if(!user){
-alert("User not logged in")
+setSaveResult('failed')
 setLoading(false)
 return
 }
@@ -150,7 +170,7 @@ const expertiseArray = expertise
 .map(e=>e.trim())
 .filter(e=>e!=='')
 
-const { error } = await supabase
+const { data, error } = await supabase
 .from("lawyers")
 .update({
 
@@ -167,17 +187,19 @@ availability:availability
 
 })
 .eq("id",user.id)
+.select("id")
 
 setLoading(false)
 
-if(error){
+// An update that matches no row is not reported as an error.
+if(error || data.length === 0){
 
-console.log(error)
-alert("Update failed")
+console.error(error)
+setSaveResult('failed')
 
 }else{
 
-alert("Profile updated successfully")
+setSaveResult('saved')
 
 }
 
@@ -207,6 +229,15 @@ Back Dashboard
 
 </div>
 
+
+{profileState === 'loading' && <p className="text-gray-500">Loading profile...</p>}
+
+{profileState === 'failed' && (
+<StatusMessage onRetry={fetchProfile}>{t('loadFailed')}</StatusMessage>
+)}
+
+{profileState === 'ready' && (
+<>
 
 {/* BASIC INFORMATION */}
 
@@ -379,6 +410,9 @@ ${active ? 'bg-green-600 text-white':'bg-gray-200'}`}
 
 
 
+{saveResult === 'failed' && <StatusMessage className="mb-4">{t('saveFailed')}</StatusMessage>}
+{saveResult === 'saved' && <StatusMessage type="success" className="mb-4">{t('profileSaved')}</StatusMessage>}
+
 <button
 onClick={handleSave}
 disabled={loading}
@@ -388,6 +422,9 @@ className="w-full bg-blue-600 text-white py-3 rounded-lg text-lg hover:bg-blue-7
 {loading ? "Saving..." : "Save Profile"}
 
 </button>
+
+</>
+)}
 
 
 </div>

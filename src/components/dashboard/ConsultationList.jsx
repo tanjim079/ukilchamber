@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../services/supabaseClient";
+import { useTranslation } from "../../hooks/useTranslation";
+import StatusMessage from "../common/StatusMessage";
 
 const ConsultationList = () => {
+
+  const { t } = useTranslation();
+  const [loadError, setLoadError] = useState(false);
 
   const [accepted, setAccepted] = useState([]);
   const [rejected, setRejected] = useState([]);
@@ -12,18 +17,24 @@ const ConsultationList = () => {
 
   const fetchConsultations = async () => {
 
+    setLoadError(false);
+
     const { data: userData } = await supabase.auth.getUser();
     const lawyer = userData?.user;
 
     if (!lawyer) return;
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("bookings")
       .select("*")
       .eq("lawyer_id", lawyer.id)
       .order("booking_date",{ascending:true});
 
-    if (!data) return;
+    if (error) {
+      console.error(error);
+      setLoadError(true);
+      return;
+    }
 
     // attach client info
     const withClient = await Promise.all(
@@ -57,6 +68,9 @@ const ConsultationList = () => {
       <p><b>Time:</b> {item.booking_time}</p>
     </div>
   );
+
+  if (loadError)
+    return <StatusMessage onRetry={fetchConsultations}>{t("loadFailed")}</StatusMessage>;
 
   return (
     <div>

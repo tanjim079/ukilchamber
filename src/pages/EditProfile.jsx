@@ -1,13 +1,17 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { supabase } from "../services/supabaseClient";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from 'lucide-react';
+import { useAuth } from "../contexts/AuthContext";
+import { useTranslation } from "../hooks/useTranslation";
+import StatusMessage from "../components/common/StatusMessage";
 
 const EditProfile = () => {
 
 const navigate = useNavigate();
-
-const [user,setUser] = useState(null)
+const { user } = useAuth()
+const userId = user.id
+const { t } = useTranslation()
 
 const [form,setForm] = useState({
 first_name:"",
@@ -17,27 +21,27 @@ location:""
 })
 
 const [loading,setLoading] = useState(false)
+// loading, ready or failed
+const [profileState,setProfileState] = useState("loading")
+const [saveError,setSaveError] = useState(false)
 
-useEffect(()=>{
+const loadProfile = useCallback(async ()=>{
 
-loadProfile()
+setProfileState("loading")
 
-},[])
-
-
-async function loadProfile(){
-
-const { data:userData } = await supabase.auth.getUser()
-
-const user = userData.user
-
-setUser(user)
-
-const { data } = await supabase
+const { data, error } = await supabase
 .from("clients")
 .select("*")
-.eq("id",user.id)
-.single()
+.eq("id",userId)
+.maybeSingle()
+
+if(error){
+
+console.error(error)
+setProfileState("failed")
+return
+
+}
 
 if(data){
 
@@ -50,8 +54,15 @@ location:data.location || ""
 
 }
 
-}
+setProfileState("ready")
 
+},[userId])
+
+useEffect(()=>{
+
+loadProfile()
+
+},[loadProfile])
 
 
 function handleChange(e){
@@ -64,7 +75,6 @@ setForm({
 }
 
 
-
 async function handleSubmit(e){
 
 e.preventDefault()
@@ -72,8 +82,9 @@ e.preventDefault()
 try{
 
 setLoading(true)
+setSaveError(false)
 
-await supabase
+const { data, error } = await supabase
 .from("clients")
 .update({
 
@@ -83,13 +94,20 @@ phone:form.phone,
 location:form.location
 
 })
-.eq("id",user.id)
+.eq("id",userId)
+.select("id")
+
+if(error) throw error
+
+// An update that matches no row is not reported as an error.
+if(data.length === 0) throw new Error("No profile was updated")
 
 navigate("/profile")
 
 }catch(err){
 
 console.error(err)
+setSaveError(true)
 
 }finally{
 
@@ -98,7 +116,6 @@ setLoading(false)
 }
 
 }
-
 
 
 return(
@@ -119,6 +136,13 @@ Edit Profile
 </h1>
 </div>
 
+{profileState === "loading" && <p className="text-gray-500">Loading profile...</p>}
+
+{profileState === "failed" && (
+<StatusMessage onRetry={loadProfile}>{t("loadFailed")}</StatusMessage>
+)}
+
+{profileState === "ready" && (
 <form onSubmit={handleSubmit} className="space-y-4">
 
 <div>
@@ -185,10 +209,12 @@ className="w-full border px-3 py-2 rounded"
 </div>
 
 
+{saveError && <StatusMessage>{t("saveFailed")}</StatusMessage>}
+
 <button
 type="submit"
 disabled={loading}
-className="bg-blue-600 text-white px-6 py-2 rounded"
+className="bg-blue-600 text-white px-6 py-2 rounded disabled:opacity-50"
 >
 
 {loading ? "Saving..." : "Save Changes"}
@@ -196,6 +222,7 @@ className="bg-blue-600 text-white px-6 py-2 rounded"
 </button>
 
 </form>
+)}
 
 </div>
 

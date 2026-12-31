@@ -2,17 +2,21 @@ import { createContext, useContext, useState, useCallback } from 'react';
 import {
   CheckCircleIcon,
   ExclamationCircleIcon,
+  ExclamationTriangleIcon,
   InformationCircleIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 
 const NotificationContext = createContext(null);
 
+// Two notifications can be added within the same millisecond, so count instead.
+let lastId = 0;
+
 export const NotificationProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
 
   const addNotification = useCallback((notification) => {
-    const id = Date.now();
+    const id = ++lastId;
     setNotifications((prev) => [
       ...prev,
       {
@@ -71,12 +75,14 @@ const Notification = ({ notification, onClose }) => {
   const icons = {
     success: <CheckCircleIcon className="h-6 w-6 text-green-400" />,
     error: <ExclamationCircleIcon className="h-6 w-6 text-red-400" />,
+    warning: <ExclamationTriangleIcon className="h-6 w-6 text-yellow-400" />,
     info: <InformationCircleIcon className="h-6 w-6 text-blue-400" />,
   };
 
   const colors = {
     success: 'bg-green-50 border-green-100',
     error: 'bg-red-50 border-red-100',
+    warning: 'bg-yellow-50 border-yellow-100',
     info: 'bg-blue-50 border-blue-100',
   };
 
