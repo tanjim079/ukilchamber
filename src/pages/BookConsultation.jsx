@@ -1,157 +1,179 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "../services/supabaseClient";
 import { initiatePayment } from "../services/paymentService";
+import { useAuth } from "../contexts/AuthContext";
+import { useTranslation } from "../hooks/useTranslation";
+import StatusMessage from "../components/common/StatusMessage";
+import { dayName, dhakaNow, holdsSlot, isPastSlot, isRealDate } from "../utils/bookingTime";
+import { saveDraft, takeDraft } from "../utils/bookingDraft";
 
 const BookConsultation = () => {
 
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const { user } = useAuth();
+  const { t } = useTranslation();
+
   const [lawyer, setLawyer] = useState(null);
-  const [availability, setAvailability] = useState({});
   const [selectedDate, setSelectedDate] = useState("");
-  const [availableTimes, setAvailableTimes] = useState([]);
   const [selectedTime, setSelectedTime] = useState("");
-  const [bookedSlots, setBookedSlots] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  // Active bookings for the selected date: null while loading
+  const [bookedSlots, setBookedSlots] = useState(null);
+  const [slotsFailed, setSlotsFailed] = useState(false);
+  // loading, ready, missing or failed
+  const [pageState, setPageState] = useState("loading");
+  // "later" or "now" while that button is working
+  const [submitting, setSubmitting] = useState(null);
+  const submittingRef = useRef(false); // state updates too late to stop a double click
+  // { type, key }: key is a translation key
+  const [result, setResult] = useState(null);
 
   //////////////////////////////////////////////////////
   // FETCH LAWYER
   //////////////////////////////////////////////////////
-  useEffect(() => {
-    fetchLawyer();
-  }, []);
+  const fetchLawyer = useCallback(async () => {
 
-  const fetchLawyer = async () => {
+    setPageState("loading");
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("lawyers")
       .select("*")
       .eq("id", id)
-      .single();
+      .maybeSingle();
 
-    if (data) {
-      setLawyer(data);
-      setAvailability(data.availability || {});
+    if (error) {
+      console.error(error);
+      setPageState("failed");
+      return;
     }
 
-    setLoading(false);
-  };
+    setLawyer(data);
+    setPageState(data ? "ready" : "missing");
+
+    // Restore what was chosen before logging in, unless it has passed.
+    const draft = data && takeDraft(id);
+    if (draft && isRealDate(draft.date) && !isPastSlot(draft.date, draft.time)) {
+      setSelectedDate(draft.date);
+      setSelectedTime(draft.time);
+    }
+
+  }, [id]);
+
+  useEffect(() => {
+    fetchLawyer();
+  }, [fetchLawyer]);
 
   //////////////////////////////////////////////////////
-  // UTIL FUNCTIONS
+  // SLOTS OF THE SELECTED DATE
   //////////////////////////////////////////////////////
-  const getDayName = (dateStr) => {
-    const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-    return days[new Date(dateStr).getDay()];
-  };
+  const today = dhakaNow().date;
+  const dateIsValid = isRealDate(selectedDate) && selectedDate >= today;
+  const availableTimes = (dateIsValid && lawyer?.availability?.[dayName(selectedDate)]) || [];
 
-  const isPastTimeToday = (date, time) => {
-    const now = new Date();
-    const selected = new Date(date);
+  // Throws when the answer is unknown, so an error never looks like a free slot.
+  const fetchActiveBookings = useCallback(async (date) => {
 
-    if (now.toDateString() !== selected.toDateString()) return false;
-
-    let hour = parseInt(time.split(":")[0]);
-    const isPM = time.includes("PM");
-
-    if (isPM && hour !== 12) hour += 12;
-    if (!isPM && hour === 12) hour = 0;
-
-    return hour <= now.getHours();
-  };
-
-  //////////////////////////////////////////////////////
-  // DATE CHANGE
-  //////////////////////////////////////////////////////
-  const handleDateChange = async (date) => {
-
-    setSelectedDate(date);
-    setSelectedTime("");
-
-    const day = getDayName(date);
-    setAvailableTimes(availability[day] || []);
-
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("bookings")
       .select("booking_time,status,payment_status,created_at")
       .eq("lawyer_id", id)
       .eq("booking_date", date)
       .in("status", ["pending","accepted"]);
 
-    // Filter out bookings that are pending, unpaid, and older than 3 hours
-    const validBookings = (data || []).filter(b => {
-      if (b.status === "pending" && b.payment_status === "unpaid") {
-        const createdStr = (b.created_at.endsWith('Z') || b.created_at.includes('+')) ? b.created_at : b.created_at + 'Z';
-        const created = new Date(createdStr);
-        const now = new Date();
-        const diffHours = (now - created) / (1000 * 60 * 60);
-        return diffHours <= 3; // Keep if under 3 hours
-      }
-      return true; // Keep accepted or paid bookings
-    });
+    if (error) throw error;
 
-    setBookedSlots(validBookings);
+    return data.filter((b) => holdsSlot(b));
+
+  }, [id]);
+
+  const latestDate = useRef("");
+
+  const loadSlots = useCallback(async (date) => {
+
+    latestDate.current = date;
+    setBookedSlots(null);
+    setSlotsFailed(false);
+
+    try {
+      const bookings = await fetchActiveBookings(date);
+      // Ignore a slow answer for a date that is no longer selected.
+      if (latestDate.current === date) setBookedSlots(bookings);
+    } catch (err) {
+      console.error(err);
+      if (latestDate.current === date) setSlotsFailed(true);
+    }
+
+  }, [fetchActiveBookings]);
+
+  useEffect(() => {
+    if (dateIsValid) loadSlots(selectedDate);
+  }, [dateIsValid, selectedDate, loadSlots]);
+
+  const handleDateChange = (date) => {
+    setSelectedDate(date);
+    setSelectedTime("");
+    setResult(null);
   };
 
   const isBooked = (time) => {
-    return bookedSlots.some(b => b.booking_time === time);
+    return bookedSlots?.some(b => b.booking_time === time);
   };
 
+  const fee = Number(lawyer?.consultation_fee);
+  const hasFee = fee > 0;
+
   //////////////////////////////////////////////////////
-  // 🔥 MAIN BOOKING FUNCTION (FIXED)
+  // 🔥 MAIN BOOKING FUNCTION
   //////////////////////////////////////////////////////
   const handleBooking = async (paymentType) => {
 
-    if (submitting) return;
+    if (submittingRef.current) return;
 
-    if (!selectedDate || !selectedTime) {
-      alert("Select valid date & time");
-      return;
+    submittingRef.current = true;
+    setSubmitting(paymentType);
+    setResult(null);
+
+    try {
+      setResult(await book(paymentType));
+    } catch (err) {
+      console.error(err);
+      setResult({ type: "error", key: "bookingFailed" });
     }
 
-    const today = new Date().toISOString().split("T")[0];
+    submittingRef.current = false;
+    setSubmitting(null);
+  };
 
-    if (selectedDate < today) {
-      alert("Cannot book past date");
-      return;
-    }
-    
-    setSubmitting(true);
+  // Checks everything before the booking row is created. The server does not
+  // repeat these checks yet, so they guide honest visitors but stop nobody else.
+  const book = async (paymentType) => {
 
-    // 🔥 DOUBLE CHECK SLOT (IMPORTANT FIX)
-    const { data: existing } = await supabase
-      .from("bookings")
-      .select("id, status, payment_status, created_at")
-      .eq("lawyer_id", id)
-      .eq("booking_date", selectedDate)
-      .eq("booking_time", selectedTime)
-      .in("status", ["pending","accepted"]);
+    if (!hasFee) return { type: "error", key: "bookingNoFee" };
 
-    const activeExisting = (existing || []).filter(b => {
-      if (b.status === "pending" && b.payment_status === "unpaid") {
-        const createdStr = (b.created_at.endsWith('Z') || b.created_at.includes('+')) ? b.created_at : b.created_at + 'Z';
-        const diffHours = (new Date() - new Date(createdStr)) / (1000 * 60 * 60);
-        return diffHours <= 3;
-      }
-      return true;
-    });
-
-    if (activeExisting.length > 0) {
-      alert("Slot already booked");
-      setSubmitting(false);
-      return;
+    if (!dateIsValid || !availableTimes.includes(selectedTime)) {
+      return { type: "error", key: "bookingPickSlot" };
     }
 
-    const { data: userData } = await supabase.auth.getUser();
-    const user = userData?.user;
+    if (isPastSlot(selectedDate, selectedTime)) {
+      setSelectedTime("");
+      return { type: "error", key: "bookingPast" };
+    }
 
     if (!user) {
-      alert("Login required");
-      setSubmitting(false);
-      return;
+      saveDraft(id, selectedDate, selectedTime);
+      navigate("/client-login", { state: { from: `/lawyers/${id}/book` } });
+      return null;
+    }
+
+    // 🔥 DOUBLE CHECK SLOT
+    const active = await fetchActiveBookings(selectedDate);
+
+    if (active.some(b => b.booking_time === selectedTime)) {
+      setBookedSlots(active);
+      setSelectedTime("");
+      return { type: "error", key: "bookingTaken" };
     }
 
     // ✅ FETCH REAL CLIENT PHONE
@@ -159,14 +181,13 @@ const BookConsultation = () => {
       .from("clients")
       .select("phone, first_name, last_name")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
     const clientPhone = clientData?.phone || "01700000000";
     const clientName = clientData?.first_name
       ? `${clientData.first_name} ${clientData.last_name}`
       : user.email;
 
-    // ✅ INSERT BOOKING FIRST
     const { data, error } = await supabase
       .from("bookings")
       .insert([
@@ -183,70 +204,58 @@ const BookConsultation = () => {
       ])
       .select();
 
-    if (error) {
-      console.error(error);
-      alert("Booking failed");
-      setSubmitting(false);
-      return;
-    }
+    if (error) throw error;
 
     const booking = data[0];
+
+    // From here on the booking exists, so no message may say that it failed.
+    setSelectedTime("");
+    loadSlots(selectedDate);
+
+    //////////////////////////////////////////////////////
+    // ⚪ PAY LATER
+    //////////////////////////////////////////////////////
+    if (paymentType === "later") return { type: "success", key: "bookingSent" };
 
     //////////////////////////////////////////////////////
     // 🔵 PAY NOW
     //////////////////////////////////////////////////////
-    if (paymentType === "now") {
+    try {
 
-      try {
+      const paymentData = await initiatePayment({
+        amount: lawyer.consultation_fee,
+        name: clientName,
+        email: user.email,
+        phone: clientPhone,  // ✅ REAL PHONE
+        booking_id: booking.id
+      });
 
-        const fee = lawyer?.consultation_fee;
-
-        if (!fee) {
-          alert("Consultation fee not set for this lawyer");
-          setSubmitting(false);
-          return;
-        }
-
-        const paymentData = await initiatePayment({
-          amount: fee,
-          name: clientName,
-          email: user.email,
-          phone: clientPhone,  // ✅ REAL PHONE
-          booking_id: booking.id
-        });
-
-        if (paymentData?.GatewayPageURL) {
-          window.location.href = paymentData.GatewayPageURL;
-        } else {
-          alert("Payment initialization failed");
-          setSubmitting(false);
-        }
-
-      } catch (err) {
-        console.error(err);
-        alert("Payment error");
-        setSubmitting(false);
+      if (paymentData?.GatewayPageURL) {
+        window.location.href = paymentData.GatewayPageURL;
+        return null;
       }
 
-    }
-    //////////////////////////////////////////////////////
-    // ⚪ PAY LATER
-    //////////////////////////////////////////////////////
-    else {
-      alert("Booking request sent");
-      setSubmitting(false);
+    } catch (err) {
+      console.error(err);
     }
 
-    setSelectedTime("");
-    handleDateChange(selectedDate);
+    return { type: "error", key: "bookingPaymentFailed" };
   };
 
   //////////////////////////////////////////////////////
   // UI
   //////////////////////////////////////////////////////
-  if (loading) return <div className="p-10">Loading...</div>;
+  if (pageState === "loading") return <div className="p-10">Loading...</div>;
 
-  const today = new Date().toISOString().split("T")[0];
+  if (pageState === "failed")
+    return (
+      <StatusMessage className="max-w-3xl mx-auto my-10 text-center" onRetry={fetchLawyer}>
+        {t("loadFailed")}
+      </StatusMessage>
+    );
+
+  if (pageState === "missing")
+    return <div className="text-center py-20 text-red-600">Lawyer not found</div>;
 
   return (
 
@@ -265,16 +274,28 @@ const BookConsultation = () => {
       <h1 className="text-3xl font-bold mb-6">Book Consultation</h1>
 
       {/* DATE */}
-      <label className="font-semibold">Select Date</label>
+      <label htmlFor="booking-date" className="font-semibold">Select Date</label>
       <input
+        id="booking-date"
+        value={selectedDate}
+        disabled={submitting !== null}
         type="date"
         min={today}
         className="border p-2 rounded w-full mt-2"
         onChange={(e)=>handleDateChange(e.target.value)}
       />
+      <p className="text-sm text-gray-500 mt-1">{t("dhakaTimeNote")}</p>
+
+      {isRealDate(selectedDate) && !dateIsValid && (
+        <StatusMessage className="mt-4">{t("bookingPast")}</StatusMessage>
+      )}
 
       {/* TIME */}
-      {selectedDate && (
+      {dateIsValid && slotsFailed && (
+        <StatusMessage className="mt-6" onRetry={() => loadSlots(selectedDate)}>{t("slotsLoadFailed")}</StatusMessage>
+      )}
+
+      {dateIsValid && !slotsFailed && (
         <div className="mt-6">
 
           <h3 className="font-bold mb-2">Available Time</h3>
@@ -285,25 +306,25 @@ const BookConsultation = () => {
               <p className="text-gray-400">Lawyer not available</p>
             )}
 
-            {availableTimes.map((t,i)=>{
+            {availableTimes.map((time,i)=>{
 
-              const booked = isBooked(t);
-              const pastTime = isPastTimeToday(selectedDate, t);
-              const disabled = booked || pastTime;
-              const selected = selectedTime === t;
+              const booked = isBooked(time);
+              const pastTime = isPastSlot(selectedDate, time);
+              const disabled = booked || pastTime || bookedSlots === null || submitting !== null;
+              const selected = selectedTime === time;
 
               return (
                 <button
                   key={i}
                   disabled={disabled}
-                  onClick={()=>setSelectedTime(t)}
+                  onClick={()=>setSelectedTime(time)}
                   className={`px-4 py-2 rounded border
                   ${selected ? "bg-green-600 text-white" : ""}
                   ${!disabled && !selected ? "bg-blue-100" : ""}
                   ${disabled ? "bg-gray-300 text-gray-500 cursor-not-allowed" : ""}
                   `}
                 >
-                  {t} {booked && "(Booked)"} {pastTime && "(Passed)"}
+                  {time} {booked && "(Booked)"} {pastTime && "(Passed)"}
                 </button>
               );
             })}
@@ -314,10 +335,18 @@ const BookConsultation = () => {
       )}
 
       {/* 🔥 SHOW FEE */}
-      {lawyer?.consultation_fee && (
+      {hasFee && (
         <div className="mt-6 text-lg font-semibold text-blue-600">
           Consultation Fee: {lawyer.consultation_fee} BDT
         </div>
+      )}
+
+      {!hasFee && (
+        <StatusMessage type="info" className="mt-6">{t("bookingNoFee")}</StatusMessage>
+      )}
+
+      {result && (
+        <StatusMessage type={result.type} className="mt-6">{t(result.key)}</StatusMessage>
       )}
 
       {/* 🔥 PAYMENT BUTTONS */}
@@ -325,18 +354,18 @@ const BookConsultation = () => {
 
         <button
           onClick={() => handleBooking("later")}
-          disabled={submitting}
-          className={`px-6 py-3 rounded text-white ${submitting ? 'bg-gray-300 cursor-not-allowed' : 'bg-gray-500 hover:bg-gray-600'}`}
+          disabled={submitting !== null || !hasFee}
+          className={`px-6 py-3 rounded text-white ${submitting || !hasFee ? 'bg-gray-300 cursor-not-allowed' : 'bg-gray-500 hover:bg-gray-600'}`}
         >
-          {submitting ? "Processing..." : "Pay Later"}
+          {submitting === "later" ? "Processing..." : "Pay Later"}
         </button>
 
         <button
           onClick={() => handleBooking("now")}
-          disabled={submitting}
-          className={`px-6 py-3 rounded text-white ${submitting ? 'bg-blue-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}`}
+          disabled={submitting !== null || !hasFee}
+          className={`px-6 py-3 rounded text-white ${submitting || !hasFee ? 'bg-blue-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}`}
         >
-          {submitting ? "Redirecting..." : "Pay Now"}
+          {submitting === "now" ? "Processing..." : "Pay Now"}
         </button>
 
       </div>

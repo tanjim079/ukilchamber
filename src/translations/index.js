@@ -258,6 +258,15 @@ export const translations = {
     documentNotListed: "The document was sent in this chat, but it was not added to the lawyer's document list.",
     sending: "Sending...",
     messagesLoadFailed: "Messages could not be loaded.",
+    bookingPickSlot: "Please choose a date and an available time.",
+    bookingPast: "That time has passed. Please choose a later one.",
+    bookingTaken: "This time has just been booked. Please choose another.",
+    bookingFailed: "The booking was not made. Please try again.",
+    bookingSent: "Booking request sent. You can see it in your profile.",
+    bookingPaymentFailed: "Your booking request is saved, but the payment page did not open. Please pay from your profile.",
+    bookingNoFee: "This lawyer has not set a consultation fee yet, so booking is not available.",
+    slotsLoadFailed: "We could not check which times are free. Please try again.",
+    dhakaTimeNote: "All times are Bangladesh time.",
   },
   bn: {
 
@@ -511,5 +520,14 @@ export const translations = {
     documentNotListed: "ডকুমেন্টটি এই চ্যাটে পাঠানো হয়েছে, তবে আইনজীবীর ডকুমেন্ট তালিকায় যোগ হয়নি।",
     sending: "পাঠানো হচ্ছে...",
     messagesLoadFailed: "বার্তাগুলো আনা যায়নি।",
+    bookingPickSlot: "একটি তারিখ ও খালি সময় বেছে নিন।",
+    bookingPast: "এই সময় পার হয়ে গেছে। পরের কোনো সময় বেছে নিন।",
+    bookingTaken: "এই সময়টি এইমাত্র বুক হয়ে গেছে। অন্য সময় বেছে নিন।",
+    bookingFailed: "বুকিং হয়নি। আবার চেষ্টা করুন।",
+    bookingSent: "বুকিংয়ের অনুরোধ পাঠানো হয়েছে। প্রোফাইলে দেখতে পাবেন।",
+    bookingPaymentFailed: "বুকিংয়ের অনুরোধ জমা হয়েছে, কিন্তু পেমেন্ট পাতা খোলেনি। প্রোফাইল থেকে পেমেন্ট করুন।",
+    bookingNoFee: "এই আইনজীবী এখনও পরামর্শ ফি ঠিক করেননি, তাই বুকিং করা যাচ্ছে না।",
+    slotsLoadFailed: "কোন সময় খালি আছে তা জানা যায়নি। আবার চেষ্টা করুন।",
+    dhakaTimeNote: "সব সময় বাংলাদেশ সময় অনুযায়ী।",
   }
 };
