@@ -38,12 +38,12 @@ export const AuthProvider = ({ children }) => {
   // =========================
   // Role based redirect
   // =========================
-    const handleRoleBasedRedirect = (userData) => {
+    const handleRoleBasedRedirect = (userData, returnTo) => {
     const role = userData?.user_metadata?.role;
       
-    console.log("Logged in role:", role); // debug
-    
-      if (role === "lawyer") {
+      if (returnTo) {
+        navigate(returnTo, { replace: true });
+      } else if (role === "lawyer") {
         navigate("/dashboard", { replace: true });
       } else if (role === "client") {
         navigate("/lawyers", { replace: true });
@@ -55,7 +55,8 @@ export const AuthProvider = ({ children }) => {
   // =========================
   // LOGIN
   // =========================
-  const login = async (email, password, expectedRole) => {
+  // returnTo: the page the visitor was on when asked to log in, if any
+  const login = async (email, password, expectedRole, returnTo) => {
   try {
     setError(null);
 
@@ -74,7 +75,7 @@ export const AuthProvider = ({ children }) => {
       throw new Error(`Please login from ${actualRole} login page`);
     }
 
-    handleRoleBasedRedirect(data.user);
+    handleRoleBasedRedirect(data.user, returnTo);
     return data.user;
   } catch (err) {
     setError(err.message);
@@ -167,9 +168,10 @@ export const AuthProvider = ({ children }) => {
   // LOGOUT
   // =========================
   const logout = async () => {
+    // Leave first: on a private page, losing the user would open the login page.
+    navigate("/");
     await supabase.auth.signOut();
     setUser(null);
-    navigate("/");
   };
 
   const value = {

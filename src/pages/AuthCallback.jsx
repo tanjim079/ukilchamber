@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { supabase } from "../services/supabaseClient";
 import { useNavigate } from "react-router-dom";
+import { takeReturnPath } from "../services/authService";
 
 export default function AuthCallback() {
 
@@ -27,6 +28,7 @@ return;
 
 const params = new URLSearchParams(window.location.search);
 const role = params.get("role");
+const returnTo = takeReturnPath();
 
 
 /* CLIENT LOGIN */
@@ -40,7 +42,7 @@ id: user.id,
 email: user.email
 });
 
-navigate("/profile", { replace: true });
+navigate(returnTo || "/profile", { replace: true });
 return;
 
 }
@@ -57,7 +59,7 @@ id: user.id,
 email: user.email
 });
 
-navigate("/dashboard", { replace: true });
+navigate(returnTo || "/dashboard", { replace: true });
 return;
 
 }

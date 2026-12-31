@@ -246,6 +246,18 @@ export const translations = {
     // Status messages
     tryAgain: "Try again",
     lawyersLoadFailed: "We could not load the lawyer list. Please check your connection and try again.",
+    loadFailed: "We could not load this page's information. Please try again.",
+    saveFailed: "Your changes were not saved. What you typed is still here, so please try again.",
+    profileSaved: "Profile updated successfully",
+    statusUpdateFailed: "The booking was not updated. Please try again.",
+    contactFormUnavailable: "This form is not available yet. Please contact us by email or phone.",
+    chatOpenFailed: "The chat could not be opened. Please try again.",
+    chatNotFound: "This conversation was not found, or it is not yours.",
+    messageNotSent: "Your message was not sent. It is still in the box, so please try again.",
+    documentNotSent: "The document was not sent. It is still attached, so please try again.",
+    documentNotListed: "The document was sent in this chat, but it was not added to the lawyer's document list.",
+    sending: "Sending...",
+    messagesLoadFailed: "Messages could not be loaded.",
   },
   bn: {
 
@@ -487,5 +499,17 @@ export const translations = {
     // Status messages
     tryAgain: "আবার চেষ্টা করুন",
     lawyersLoadFailed: "আইনজীবীদের তালিকা আনা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
+    loadFailed: "এই পাতার তথ্য আনা যায়নি। আবার চেষ্টা করুন।",
+    saveFailed: "পরিবর্তন সংরক্ষণ হয়নি। আপনার লেখা মুছে যায়নি, আবার চেষ্টা করুন।",
+    profileSaved: "প্রোফাইল সংরক্ষণ হয়েছে",
+    statusUpdateFailed: "বুকিংয়ের অবস্থা বদলানো যায়নি। আবার চেষ্টা করুন।",
+    contactFormUnavailable: "এই ফর্ম এখনও চালু হয়নি। অনুগ্রহ করে ইমেইল বা ফোনে যোগাযোগ করুন।",
+    chatOpenFailed: "চ্যাট খোলা যায়নি। আবার চেষ্টা করুন।",
+    chatNotFound: "এই কথোপকথন পাওয়া যায়নি, অথবা এটি আপনার নয়।",
+    messageNotSent: "বার্তা পাঠানো যায়নি। লেখাটি বক্সেই আছে, আবার চেষ্টা করুন।",
+    documentNotSent: "ডকুমেন্ট পাঠানো যায়নি। এটি সংযুক্তই আছে, আবার চেষ্টা করুন।",
+    documentNotListed: "ডকুমেন্টটি এই চ্যাটে পাঠানো হয়েছে, তবে আইনজীবীর ডকুমেন্ট তালিকায় যোগ হয়নি।",
+    sending: "পাঠানো হচ্ছে...",
+    messagesLoadFailed: "বার্তাগুলো আনা যায়নি।",
   }
 };

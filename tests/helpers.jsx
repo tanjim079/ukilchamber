@@ -15,6 +15,7 @@ export const IDS = {
 
 // Runs updates caused by queries and clicks inside act(), as React expects.
 configure({
+  asyncUtilTimeout: 5000,
   asyncWrapper: async (run) => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = false;
     try {

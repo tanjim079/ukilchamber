@@ -10,3 +10,7 @@ globalThis.fetch = (input, init) => {
   if (host && !isLocalHost(host)) return Promise.reject(new Error(`Blocked external request in a test: ${host}`));
   return realFetch(input, init);
 };
+
+// Supabase uses this to tell other tabs about a logout. Here the "other tabs"
+// would be test files running in parallel, so one could log another out.
+delete globalThis.BroadcastChannel;

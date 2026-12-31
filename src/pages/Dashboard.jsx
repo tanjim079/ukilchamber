@@ -20,7 +20,7 @@ import {
   LogOut
 } from 'lucide-react';
 
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { AiOutlineHome } from "react-icons/ai";
 import { useTranslation } from "../hooks/useTranslation";
 import { supabase } from "../services/supabaseClient";
@@ -31,10 +31,12 @@ const Dashboard = () => {
 
   const { t } = useTranslation();
   const { logout } = useAuth();
+  const location = useLocation();
 
-  const [activeView,setActiveView] = useState("overview");
+  const [activeView,setActiveView] = useState(location.state?.view || "overview");
   const [isMenuOpen,setIsMenuOpen] = useState(false);
   const [lawyer,setLawyer] = useState(null);
+  const [lawyerLoading,setLawyerLoading] = useState(true);
 
   /* ---------------- LOAD LAWYER ---------------- */
 
@@ -47,15 +49,16 @@ const Dashboard = () => {
     const { data:userData } = await supabase.auth.getUser()
     const user = userData?.user
 
-    if(!user) return
-
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("lawyers")
       .select("*")
-      .eq("id",user.id)
-      .single()
+      .eq("id",user?.id)
+      .maybeSingle()
+
+    if(error) console.error(error)
 
     setLawyer(data)
+    setLawyerLoading(false)
   }
 
   /* ---------------- NAVIGATION ---------------- */
@@ -104,7 +107,7 @@ const Dashboard = () => {
   const lawyerName =
     lawyer
     ? `${lawyer.first_name || ""} ${lawyer.last_name || ""}`
-    : "Loading..."
+    : lawyerLoading ? "Loading..." : ""
 
   return (
 
@@ -140,7 +143,7 @@ Lawyer Dashboard
 </h1>
 
 <p className="text-gray-500 mt-1">
-Welcome, {lawyerName}
+{lawyerName.trim() ? `Welcome, ${lawyerName}` : "Welcome"}
 </p>
 
 </div>

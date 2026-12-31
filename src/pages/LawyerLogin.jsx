@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../hooks/useTranslation';
 import { AiOutlineHome } from 'react-icons/ai';
@@ -17,6 +17,7 @@ export default function LawyerLogin() {
 
   const { login } = useAuth();
   const navigate = useNavigate();
+  const returnTo = useLocation().state?.from;
 
   const handleSubmit = async (e) => {
 
@@ -27,7 +28,7 @@ export default function LawyerLogin() {
       setError("");
       setLoading(true);
 
-      await login(email,password,"lawyer");
+      await login(email, password, "lawyer", returnTo);
 
     } catch (err) {
 
@@ -47,7 +48,7 @@ export default function LawyerLogin() {
 
     try{
 
-      await signInWithGoogle("lawyer");
+      await signInWithGoogle("lawyer", returnTo);
 
     }
     catch(err){

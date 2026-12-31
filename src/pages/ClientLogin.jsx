@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../hooks/useTranslation';
 import { AiOutlineHome } from 'react-icons/ai';
@@ -15,6 +15,7 @@ const ClientLogin = () => {
 
   const { login } = useAuth();
   const navigate = useNavigate();
+  const returnTo = useLocation().state?.from;
   const { t } = useTranslation();
 
   const handleSubmit = async (e) => {
@@ -26,7 +27,7 @@ const ClientLogin = () => {
       setError("");
       setLoading(true);
 
-      await login(email, password, "client");
+      await login(email, password, "client", returnTo);
 
     } catch (err) {
 
@@ -47,7 +48,7 @@ const ClientLogin = () => {
 
     try {
 
-      await signInWithGoogle("client");
+      await signInWithGoogle("client", returnTo);
 
     } catch (err) {
 
