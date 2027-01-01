@@ -1,4 +1,4 @@
-import { booking } from "./booking";
+import { booking } from "./booking.js";
 
 export const translations = {
   en: {
