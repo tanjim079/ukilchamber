@@ -1,6 +1,10 @@
 // Booking, consultation, payment and notification texts. Merged into index.js.
 export const booking = {
   en: {
+    // Error page
+    pageBroken: "This page could not be shown",
+    pageBrokenText: "Your saved information is safe. Please refresh the page. If it happens again, contact support.",
+    refreshPage: "Refresh page",
     // Lists
     myConsultations: "My Consultations",
     bookingsAndConsultations: "Bookings and consultations",
@@ -51,7 +55,7 @@ export const booking = {
     money_verified: "Payment verified",
     money_recorded: "Recorded, not verified",
     money_failed: "Payment failed",
-    money_refund_pending: "Refund under review",
+    money_refund_pending: "Refund pending",
     money_refunded: "Refunded",
     money_unknown: "Not verified",
     // Deadline
@@ -200,7 +204,7 @@ export const booking = {
     earn_completed_note: "Verified payments. No commission or gateway fee has been decided, so none is subtracted.",
     earn_not_completed: "Confirmed, not completed yet",
     earn_verified: "All verified payments",
-    earn_refund_pending: "Refund under review",
+    earn_refund_pending: "Refund pending",
     earn_refunded: "Refunded",
     earn_settled: "Paid out to you",
     earn_settled_note: "Payouts are not recorded on this site yet.",
@@ -352,6 +356,10 @@ export const booking = {
     expertiseList: "Expertise (comma separated)",
   },
   bn: {
+    // Error page
+    pageBroken: "পৃষ্ঠাটি দেখানো যায়নি",
+    pageBrokenText: "আপনার সংরক্ষিত তথ্য ঠিক আছে। পৃষ্ঠাটি রিফ্রেশ করুন। আবার হলে সাপোর্টে যোগাযোগ করুন।",
+    refreshPage: "রিফ্রেশ করুন",
     myConsultations: "আমার পরামর্শ",
     bookingsAndConsultations: "বুকিং ও পরামর্শ",
     view_all: "সব",
@@ -399,7 +407,7 @@ export const booking = {
     money_verified: "পেমেন্ট যাচাই হয়েছে",
     money_recorded: "লিপিবদ্ধ, যাচাই হয়নি",
     money_failed: "পেমেন্ট ব্যর্থ",
-    money_refund_pending: "রিফান্ড পর্যালোচনায়",
+    money_refund_pending: "রিফান্ড অপেক্ষমাণ",
     money_refunded: "রিফান্ড হয়েছে",
     money_unknown: "যাচাই হয়নি",
     payWithin: "পেমেন্টের বাকি সময়",
@@ -539,7 +547,7 @@ export const booking = {
     earn_completed_note: "যাচাই করা পেমেন্ট। কমিশন বা গেটওয়ে ফি এখনো ঠিক হয়নি, তাই কিছু বাদ দেওয়া হয়নি।",
     earn_not_completed: "নিশ্চিত, এখনো সম্পন্ন হয়নি",
     earn_verified: "সব যাচাই করা পেমেন্ট",
-    earn_refund_pending: "রিফান্ড পর্যালোচনায়",
+    earn_refund_pending: "রিফান্ড অপেক্ষমাণ",
     earn_refunded: "রিফান্ড হয়েছে",
     earn_settled: "আপনাকে দেওয়া হয়েছে",
     earn_settled_note: "আপনাকে দেওয়া টাকার হিসাব এই সাইটে এখনো রাখা হয় না।",

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { AiOutlineHome } from "react-icons/ai";
 import { useTranslation } from "../../hooks/useTranslation";
-import logo from "../../../public/logo drk.png";
+import logo from "../../assets/logo-dark.png";
 
 // The frame of the login pages, for the other account pages.
 const AuthCard = ({ title, subtitle, children }) => {

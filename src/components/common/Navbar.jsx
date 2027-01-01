@@ -4,8 +4,10 @@ import { useLanguage } from "../../contexts/LanguageContext"
 import { useTranslation } from "../../hooks/useTranslation"
 import { ProfileButton } from "./navbar-profile"
 import NotificationBell from "../notifications/NotificationBell"
+import UnreadBadge from "../notifications/UnreadBadge"
+import { useNotifications } from "../../hooks/useNotifications"
 import { useAuth } from "../../contexts/AuthContext"
-import logo from "../../../public/logo drk.png"
+import logo from "../../assets/logo-dark.png"
 
 const Navbar = () => {
 
@@ -15,6 +17,8 @@ const Navbar = () => {
 
   const { language,changeLanguage } = useLanguage()
   const { t } = useTranslation()
+
+  const unread = useNotifications().data?.unread || 0
 
   const location = useLocation()
 
@@ -164,15 +168,11 @@ className="bg-blue-600 text-white hover:bg-blue-700 px-4 py-2 rounded-md text-sm
 
 {/* MOBILE MENU BUTTON */}
 
-<div className="flex items-center gap-1 lg:hidden">
-
-{isAuthenticated && role && accountState === "ready" && <NotificationBell />}
-
 <button
 onClick={()=>setIsOpen(!isOpen)}
-aria-label={t("menu")}
+aria-label={unread ? `${t("menu")}: ${unread} ${t("unreadCount")}` : t("menu")}
 aria-expanded={isOpen}
-className="p-2 rounded-md text-gray-700 hover:text-blue-600 hover:bg-blue-50"
+className="relative lg:hidden p-2 rounded-md text-gray-700 hover:text-blue-600 hover:bg-blue-50"
 >
 
 <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -184,10 +184,9 @@ className="p-2 rounded-md text-gray-700 hover:text-blue-600 hover:bg-blue-50"
 )}
 
 </svg>
+<UnreadBadge count={unread} />
 
 </button>
-
-</div>
 
 </div>
 
@@ -225,6 +224,17 @@ onClick={()=>setIsOpen(false)}
 {link.name}
 </Link>
 ))}
+
+{/* On a phone the help buttons fill the bar, so there is no room for the bell */}
+{role && accountState === "ready" && (
+<Link
+to="/notifications"
+className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100"
+onClick={()=>setIsOpen(false)}
+>
+{t("notifications")}{unread > 0 && ` (${unread})`}
+</Link>
+)}
 
 <button
 onClick={()=>{

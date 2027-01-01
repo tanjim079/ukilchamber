@@ -6,7 +6,7 @@ import StatusMessage from '../components/common/StatusMessage';
 import AuthCard from '../components/auth/AuthCard';
 import { passwordProblem, profileProblem, signUpProblem, SPECIALIZATIONS } from '../utils/accountRules';
 import { AiOutlineHome } from 'react-icons/ai';
-import logo from '../../public/logo drk.png'
+import logo from '../assets/logo-dark.png'
 
 export default function LawyerSignup() {
   const { t } = useTranslation();  // use the translation function

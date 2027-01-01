@@ -5,6 +5,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useTranslation } from "../../hooks/useTranslation";
 import { useNotifications } from "../../hooks/useNotifications";
 import NotificationItem from "./NotificationItem";
+import UnreadBadge from "./UnreadBadge";
 
 const NotificationBell = () => {
   const { role } = useAuth();
@@ -35,11 +36,7 @@ const NotificationBell = () => {
         className="relative p-2 rounded-full text-gray-700 hover:text-blue-600 hover:bg-blue-50"
       >
         <Bell className="w-6 h-6" aria-hidden="true" />
-        {unread > 0 && (
-          <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">
-            {unread > 99 ? "99+" : unread}
-          </span>
-        )}
+        <UnreadBadge count={unread} />
       </button>
       {open && (
         // Fixed to the screen on a phone, so it never sticks out at the side

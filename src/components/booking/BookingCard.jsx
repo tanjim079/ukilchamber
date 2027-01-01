@@ -72,7 +72,8 @@ const BookingCard = ({ row: read, readAt, now, paying, onAct }) => {
       )}
       {!isClient && row.completion_overdue && <p className="text-sm bg-yellow-50 rounded px-3 py-2">{t("completionDue")}</p>}
 
-      <ChatStatus row={row} readAt={readAt} now={now} />
+      {/* While it waits, the badges above already say for what */}
+      {!["waiting_acceptance", "waiting_payment"].includes(row.chat_state) && <ChatStatus row={row} readAt={readAt} now={now} />}
 
       <div className="flex flex-wrap gap-2">
         {actions.map(([, name, key, style]) => (

@@ -5,7 +5,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useTranslation } from "../hooks/useTranslation";
 import NotificationBell from "../components/notifications/NotificationBell";
-import logo from "../../public/logo drk.png";
+import logo from "../assets/logo-dark.png";
 
 const AdminLayout = () => {
   const { user, role, logout } = useAuth();

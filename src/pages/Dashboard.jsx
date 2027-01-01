@@ -28,7 +28,7 @@ import { AiOutlineHome } from "react-icons/ai";
 import { useTranslation } from "../hooks/useTranslation";
 import { useAuth } from "../contexts/AuthContext";
 import { getBookingCounts } from "../services/bookingService";
-import logo from '../../public/logo drk.png';
+import logo from '../assets/logo-dark.png';
 
 const Dashboard = () => {
 

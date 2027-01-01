@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../hooks/useTranslation';
 import { AiOutlineHome } from 'react-icons/ai';
 import { signInWithGoogle } from '../services/authService';
-import logo from '../../public/logo drk.png';
+import logo from '../assets/logo-dark.png';
 
 export default function LawyerLogin() {
 

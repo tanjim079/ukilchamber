@@ -269,6 +269,7 @@ describe('logout', () => {
     await logout();
     await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringContaining('এখনও লগইন আছেন')));
     await api.set({});
+    hide(); // a reload, not a second copy of the app beside the first
     await show('/profile');
     await logout();
     await at('/');

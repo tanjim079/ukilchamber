@@ -2,39 +2,40 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParam
 import { lazy, Suspense, useState } from "react";
 import Navbar from "./components/common/Navbar";
 import Footer from "./components/common/Footer";
-import ClientLogin from "./pages/ClientLogin";
-import LawyerLogin from "./pages/LawyerLogin";
-import ClientSignup from "./pages/ClientSignup";
-import LawyerSignup from "./pages/LawyerSignup";
-import LawyerList from "./pages/LawyerList";
-import LegalResources from "./pages/LegalResources";
-import LegalAssistant from "./pages/LegalAssistant";
-import Messages from "./pages/Messages";
-import LawyerProfile from "./pages/LawyerProfile";
 import NotFound from "./pages/NotFound";
 import ChatbotIcon from "./components/chatbot/ChatbotIcon";
 import ChatInterface from "./components/chatbot/ChatInterface";
 import HelpCenterIcon from "./components/chatbot/HelpCenterIcon";
 import HelpCenter from "./components/support/HelpCenter";
 //import BookingPage from "./components/booking/BookingPage";
-import ContactPage from "./pages/ContactPage";
-import FAQPage from "./pages/FAQPage";
 import Home from "./pages/Home";
 import { NotificationProvider } from "./contexts/NotificationContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import './App.css';
-import Blog from "./pages/Blog";
 import AuthCallback from "./pages/AuthCallback"
-import EditProfile from "./pages/EditProfile"
-import CompleteProfile from "./pages/CompleteProfile";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import GuestRoute from "./components/auth/GuestRoute";
 import PageSpinner from "./components/common/PageSpinner";
+import ErrorBoundary from "./components/error/ErrorBoundary";
 
-// Pages behind a sign-in load when they are opened, so a visitor does not download them.
+// Every page except the home page loads when it is opened, so a visitor downloads only what is used.
+const ClientLogin = lazy(() => import("./pages/ClientLogin"));
+const LawyerLogin = lazy(() => import("./pages/LawyerLogin"));
+const ClientSignup = lazy(() => import("./pages/ClientSignup"));
+const LawyerSignup = lazy(() => import("./pages/LawyerSignup"));
+const LawyerList = lazy(() => import("./pages/LawyerList"));
+const LegalResources = lazy(() => import("./pages/LegalResources"));
+const LegalAssistant = lazy(() => import("./pages/LegalAssistant"));
+const Messages = lazy(() => import("./pages/Messages"));
+const LawyerProfile = lazy(() => import("./pages/LawyerProfile"));
+const ContactPage = lazy(() => import("./pages/ContactPage"));
+const FAQPage = lazy(() => import("./pages/FAQPage"));
+const Blog = lazy(() => import("./pages/Blog"));
+const EditProfile = lazy(() => import("./pages/EditProfile"));
+const CompleteProfile = lazy(() => import("./pages/CompleteProfile"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const UserProfile = lazy(() => import("./pages/UserProfile"));
 const EditLawyerProfile = lazy(() => import("./pages/EditLawyerProfile"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -88,6 +89,7 @@ const App = () => {
   return (
     <Router>
       <LanguageProvider>
+        <ErrorBoundary>
         <AuthProvider>
           <NotificationProvider>
             <Suspense fallback={<PageSpinner />}>
@@ -149,6 +151,7 @@ const App = () => {
             </Suspense>
           </NotificationProvider>
         </AuthProvider>
+        </ErrorBoundary>
       </LanguageProvider>
     </Router>
   );

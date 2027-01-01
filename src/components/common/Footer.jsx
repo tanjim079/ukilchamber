@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from '../../hooks/useTranslation';
 import { Facebook, Twitter, Linkedin, ChevronRight } from 'lucide-react';
-import logo from '../../../public/logo wht.png'
+import logo from '../../assets/logo-light.png'
 const Footer = () => {
   const { t } = useTranslation();
 

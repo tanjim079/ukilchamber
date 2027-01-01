@@ -250,7 +250,7 @@ const BookConsultation = () => {
               ["status", t("afterBooking")],
               ["payment", t("notPaidYet")],
               ["paymentDeadline", t("deadlineRule")],
-            ].map(([key, value]) => (
+            ].filter(([key, value]) => key !== "duration" || value).map(([key, value]) => (
               <div key={key} className="contents">
                 <dt className="text-gray-600">{t(key)}</dt>
                 <dd className="font-medium break-words min-w-0">{value || "–"}</dd>

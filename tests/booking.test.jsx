@@ -115,6 +115,7 @@ it('keeps the chosen slot while a guest logs in', async () => {
   await pick('2027-02-15', '3:00 PM');
   await click('পরে পেমেন্ট করব');
   await waitFor(() => expect(window.location.pathname).toBe('/client-login'));
+  await waitFor(() => expect(document.querySelector('[name=email]')).not.toBeNull());
   await userEvent.type(document.querySelector('[name=email]'), 'client@example.test');
   await userEvent.type(document.querySelector('[name=password]'), 'local-test-pass');
   await userEvent.click(document.querySelector('form [type=submit]'));
