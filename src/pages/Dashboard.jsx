@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import ConsultationList from "../components/dashboard/ConsultationList";
 import DocumentList from "../components/dashboard/DocumentList";
 import ClientList from "../components/dashboard/ClientList";
 import DashboardStats from "../components/dashboard/DashboardStats";
-import MessageCenter from "../components/dashboard/MessageCenter";
+import ConsultationChats from "../components/chat/ConsultationChats";
+import LawyerStatus from "../components/dashboard/LawyerStatus";
 import Payments from "../components/dashboard/Payment"; // ✅ FIX PATH IF NEEDED
 
 import {
@@ -23,43 +24,17 @@ import {
 import { Link, useLocation } from "react-router-dom";
 import { AiOutlineHome } from "react-icons/ai";
 import { useTranslation } from "../hooks/useTranslation";
-import { supabase } from "../services/supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import logo from '../../public/logo drk.png';
 
 const Dashboard = () => {
 
   const { t } = useTranslation();
-  const { logout } = useAuth();
+  const { account, logout } = useAuth();
   const location = useLocation();
 
   const [activeView,setActiveView] = useState(location.state?.view || "overview");
   const [isMenuOpen,setIsMenuOpen] = useState(false);
-  const [lawyer,setLawyer] = useState(null);
-  const [lawyerLoading,setLawyerLoading] = useState(true);
-
-  /* ---------------- LOAD LAWYER ---------------- */
-
-  useEffect(()=>{
-    loadLawyer()
-  },[])
-
-  async function loadLawyer(){
-
-    const { data:userData } = await supabase.auth.getUser()
-    const user = userData?.user
-
-    const { data, error } = await supabase
-      .from("lawyers")
-      .select("*")
-      .eq("id",user?.id)
-      .maybeSingle()
-
-    if(error) console.error(error)
-
-    setLawyer(data)
-    setLawyerLoading(false)
-  }
 
   /* ---------------- NAVIGATION ---------------- */
 
@@ -93,7 +68,7 @@ const Dashboard = () => {
         return <ClientList />
 
       case "messages":
-        return <MessageCenter />
+        return <ConsultationChats />
 
       case "payments":
         return <Payments/>
@@ -104,10 +79,7 @@ const Dashboard = () => {
     }
   }
 
-  const lawyerName =
-    lawyer
-    ? `${lawyer.first_name || ""} ${lawyer.last_name || ""}`
-    : lawyerLoading ? "Loading..." : ""
+  const lawyerName = `${account.first_name || ""} ${account.last_name || ""}`
 
   return (
 
@@ -152,12 +124,12 @@ Lawyer Dashboard
 
 <div className="flex flex-wrap gap-2 sm:gap-4 w-full lg:w-auto">
 
-<Link to="/lawyer/bookings">
+{account.status === "approved" && <Link to="/lawyer/bookings">
 <button className="flex-1 sm:flex-none px-3 md:px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition flex items-center justify-center">
 <ClipboardList className="w-5 h-5 mr-2"/>
 Booking Requests
 </button>
-</Link>
+</Link>}
 
 <Link to="/lawyer/edit-profile">
 <button className="flex-1 sm:flex-none px-3 md:px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition flex items-center justify-center">
@@ -181,6 +153,8 @@ Logout
 </div>
 
 </div>
+
+<LawyerStatus />
 
 {/* MOBILE MENU */}
 

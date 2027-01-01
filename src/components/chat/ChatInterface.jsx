@@ -2,11 +2,17 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import { supabase } from "../../lib/supabase";
 import useRealtimeMessages from "../../chat/hooks/useRealtimeMessages";
 import { useTranslation } from "../../hooks/useTranslation";
+import { FILE_ENDINGS, fileProblem, openDocument, uploadDocument } from "../../services/documentService";
 import StatusMessage from "../common/StatusMessage";
 import { Paperclip } from "lucide-react";
 
+const UNIQUE_VIOLATION = "23505";
+const NOT_ALLOWED = "42501";
+
 // conversation: { client_id, lawyer_id }, already checked by the page
-const ChatInterface = ({ conversationId, userId, conversation }) => {
+// writable: false shows the history only. The database checks again at every insert.
+// onRefused: called when the database no longer accepts anything in this chat
+const ChatInterface = ({ conversationId, userId, conversation, writable = true, onRefused }) => {
 
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
@@ -21,7 +27,8 @@ const ChatInterface = ({ conversationId, userId, conversation }) => {
   const fileInputRef = useRef(null);
   const bottomRef = useRef(null);
   const sendingRef = useRef(false); // state updates too late to stop a double click
-  const uploadedRef = useRef(null); // { file, url }, so a retry does not upload twice
+  const uploadedRef = useRef(null); // { file, path, id }, so a retry does not upload twice
+  const draftRef = useRef(null); // { text, id }, so a retry cannot store the text twice
 
   useRealtimeMessages(conversationId, setMessages);
 
@@ -64,41 +71,50 @@ const ChatInterface = ({ conversationId, userId, conversation }) => {
 
 
 
-  async function insertMessage(content, fileUrl) {
+  // The id is chosen here. When an answer got lost on the way, the retry uses the
+  // same id, and "already there" means the first attempt did arrive.
+  async function insertMessage(id, content, storagePath) {
 
     const { error } = await supabase
       .from("messages")
       .insert({
+        id,
         conversation_id: conversationId,
         sender_id: userId,
         sender_type: senderType,
         content: content,
-        file_url: fileUrl
+        ...(storagePath && { storage_path: storagePath })
       });
 
-    if (error) throw error;
+    if (error && error.code !== UNIQUE_VIOLATION) throw error;
 
   }
 
   async function upload() {
 
-    if (uploadedRef.current?.file === file) return uploadedRef.current.url;
+    if (uploadedRef.current?.file !== file) {
+      const path = await uploadDocument(conversationId, file);
+      uploadedRef.current = { file, path, id: crypto.randomUUID() };
+    }
+    return uploadedRef.current;
 
-    const filePath = `chat/${Date.now()}_${file.name}`;
+  }
 
-    const { error } = await supabase.storage
-      .from("documents")
-      .upload(filePath, file);
+  async function download(msg) {
+    setSendError(null);
+    try {
+      await openDocument(msg, msg.content);
+    } catch (err) {
+      console.error("Open document error:", err);
+      setSendError("documentNotOpened");
+    }
+  }
 
-    if (error) throw error;
-
-    const { data } = supabase.storage
-      .from("documents")
-      .getPublicUrl(filePath);
-
-    uploadedRef.current = { file, url: data.publicUrl };
-    return data.publicUrl;
-
+  function chooseFile(chosen) {
+    const problem = chosen && fileProblem(chosen);
+    if (problem) clearFile();
+    else setFile(chosen || null);
+    setSendError(problem || null);
   }
 
   function clearFile() {
@@ -112,7 +128,7 @@ const ChatInterface = ({ conversationId, userId, conversation }) => {
   // only after it is saved, so a retry sends just what is still missing.
   async function sendMessage() {
 
-    if (sendingRef.current || (!text.trim() && !file)) return;
+    if (!writable || sendingRef.current || (!text.trim() && !file)) return;
 
     sendingRef.current = true;
     setSending(true);
@@ -123,15 +139,17 @@ const ChatInterface = ({ conversationId, userId, conversation }) => {
     try {
 
       if (text.trim()) {
-        await insertMessage(text, null);
+        if (draftRef.current?.text !== text) draftRef.current = { text, id: crypto.randomUUID() };
+        await insertMessage(draftRef.current.id, text);
+        draftRef.current = null;
         setText("");
       }
 
       if (file) {
 
         failure = "documentNotSent";
-        const fileUrl = await upload();
-        await insertMessage(file.name, fileUrl);
+        const { id, path } = await upload();
+        await insertMessage(id, file.name, path);
         clearFile();
 
         failure = "documentNotListed";
@@ -142,7 +160,7 @@ const ChatInterface = ({ conversationId, userId, conversation }) => {
             client_id: conversation.client_id,
             lawyer_id: conversation.lawyer_id,
             file_name: file.name,
-            file_url: fileUrl,
+            storage_path: path,
             uploaded_by: senderType
           });
 
@@ -153,7 +171,9 @@ const ChatInterface = ({ conversationId, userId, conversation }) => {
     } catch (err) {
 
       console.error("Send message error:", err);
-      setSendError(failure);
+      const refused = err.code === NOT_ALLOWED || /row-level security/.test(err.message);
+      setSendError(refused ? "chatNotWritable" : failure);
+      if (refused) onRefused?.();
 
     } finally {
 
@@ -195,16 +215,11 @@ const ChatInterface = ({ conversationId, userId, conversation }) => {
               }`}
             >
 
-              {msg.file_url ? (
+              {msg.storage_path || msg.file_url ? (
 
-                <a
-                  href={msg.file_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline"
-                >
+                <button type="button" onClick={() => download(msg)} className="underline text-left">
                   📎 {msg.content}
-                </a>
+                </button>
 
               ) : msg.content}
 
@@ -230,6 +245,7 @@ const ChatInterface = ({ conversationId, userId, conversation }) => {
 
       {/* INPUT AREA */}
 
+      {writable && (
       <div className="flex items-center gap-2 mt-4 border rounded px-2 py-2">
 
         {/* ATTACH FILE */}
@@ -246,8 +262,9 @@ const ChatInterface = ({ conversationId, userId, conversation }) => {
 
         <input
           type="file"
+          accept={FILE_ENDINGS.join(",")}
           ref={fileInputRef}
-          onChange={(e) => setFile(e.target.files[0] || null)}
+          onChange={(e) => chooseFile(e.target.files[0])}
           className="hidden"
         />
 
@@ -274,12 +291,13 @@ const ChatInterface = ({ conversationId, userId, conversation }) => {
         </button>
 
       </div>
+      )}
 
 
 
       {/* FILE PREVIEW */}
 
-      {file && (
+      {writable && file && (
 
         <div className="text-sm text-gray-600 mt-2">
           Attached: {file.name}

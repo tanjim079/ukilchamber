@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../hooks/useTranslation';
+import StatusMessage from '../components/common/StatusMessage';
+import AuthCard from '../components/auth/AuthCard';
+import { passwordProblem, profileProblem, signUpProblem } from '../utils/accountRules';
 import { AiOutlineHome } from 'react-icons/ai';
 import logo from "../../public/logo drk.png"
 export default function ClientSignup() {
@@ -16,21 +19,21 @@ export default function ClientSignup() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [confirmEmail, setConfirmEmail] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
 
 const handleSubmit = async (e) => {
   e.preventDefault();
 
-  if (formData.password !== formData.confirmPassword) {
-    return setError(t('passwordMismatch'));
-  }
+  const problem = profileProblem("client", formData) || passwordProblem(formData.password, formData.confirmPassword);
+  if (problem) return setError(problem);
 
   try {
     setError('');
     setLoading(true);
 
-    await register({
+    const outcome = await register({
       email: formData.email,
       password: formData.password,
       role: "client",
@@ -39,11 +42,11 @@ const handleSubmit = async (e) => {
       phone: formData.phone,
     });
 
-    navigate('/profile');
+    if (outcome === "confirm") setConfirmEmail(true); // otherwise GuestRoute moves on
 
   } catch (err) {
-    console.log(err);
-    setError(t('accountCreationFailed'));
+    console.error(err);
+    setError(signUpProblem(err));
   } finally {
     setLoading(false);
   }
@@ -56,6 +59,14 @@ const handleSubmit = async (e) => {
       [name]: value
     }));
   };
+
+  if (confirmEmail)
+    return (
+      <AuthCard title={t("confirmEmailTitle")}>
+        <StatusMessage type="info">{t("confirmEmailText")}</StatusMessage>
+        <Link to="/client-login" className="block mt-6 text-center font-medium text-blue-600 hover:text-blue-500">{t("backToLogin")}</Link>
+      </AuthCard>
+    );
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-100 py-12 px-4 sm:px-6 lg:px-8 flex items-center">
@@ -79,11 +90,7 @@ const handleSubmit = async (e) => {
             {t('getStartedLegalConsultation')}
           </p>
         </div>
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg">
-            {error}
-          </div>
-        )}
+        {error && <StatusMessage>{t(error)}</StatusMessage>}
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="rounded-md shadow-sm space-y-4">
             <div className="grid grid-cols-2 gap-4">
@@ -157,6 +164,7 @@ const handleSubmit = async (e) => {
                 value={formData.password}
                 onChange={handleChange}
               />
+              <p className="mt-1 text-xs text-gray-500">{t("passwordRules")}</p>
             </div>
             <div>
               <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">

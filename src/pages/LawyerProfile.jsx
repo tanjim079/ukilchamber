@@ -3,7 +3,6 @@ import { useParams, Link } from "react-router-dom";
 import { StarIcon } from "@heroicons/react/24/solid";
 import { supabase } from "../lib/supabase";
 import { PUBLIC_LAWYER_COLUMNS } from "../services/lawyerColumns";
-import { useOpenChat } from "../hooks/useOpenChat";
 import { useTranslation } from "../hooks/useTranslation";
 import StatusMessage from "../components/common/StatusMessage";
 
@@ -11,13 +10,10 @@ const LawyerProfile = () => {
 
   const { id } = useParams(); // lawyer id
   const { t } = useTranslation();
-  const openConversation = useOpenChat();
 
   const [lawyer, setLawyer] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("about");
-  const [chatLoading, setChatLoading] = useState(false);
-  const [chatError, setChatError] = useState(false);
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
@@ -35,6 +31,7 @@ const LawyerProfile = () => {
         .from("lawyers")
         .select(PUBLIC_LAWYER_COLUMNS)
         .eq("id", id)
+        .eq("approval_status", "approved")
         .maybeSingle();
 
       if (error) throw error;
@@ -49,31 +46,6 @@ const LawyerProfile = () => {
     } finally {
 
       setLoading(false);
-
-    }
-
-  };
-
-  // ---------------------------------
-  // OPEN CHAT (CLIENT → LAWYER)
-  // ---------------------------------
-
-  const openChat = async () => {
-
-    try {
-
-      setChatLoading(true);
-      setChatError(false);
-      await openConversation(id);
-
-    } catch (err) {
-
-      console.error("Chat error:", err);
-      setChatError(true);
-
-    } finally {
-
-      setChatLoading(false);
 
     }
 
@@ -162,18 +134,11 @@ const LawyerProfile = () => {
             to={`/lawyers/${id}/book`}
             className="bg-blue-600 text-white px-6 py-3 rounded-md text-center hover:bg-blue-700 transition"
           >
-            Book Consultation
+            {t("bookConsultation")}
           </Link>
 
-          <button
-            onClick={openChat}
-            disabled={chatLoading}
-            className="border px-6 py-3 rounded-md hover:bg-gray-100 transition"
-          >
-            {chatLoading ? "Opening..." : "Message Lawyer"}
-          </button>
-
-          {chatError && <StatusMessage>{t("chatOpenFailed")}</StatusMessage>}
+          {/* The chat belongs to a booking, so there is no message button here. */}
+          <p className="text-sm text-gray-500 max-w-xs">{t("chatAfterBooking")}</p>
 
         </div>
 

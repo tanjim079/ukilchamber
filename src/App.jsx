@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { useState } from "react";
 import Navbar from "./components/common/Navbar";
 import Footer from "./components/common/Footer";
@@ -24,17 +24,21 @@ import ContactPage from "./pages/ContactPage";
 import FAQPage from "./pages/FAQPage";
 import Home from "./pages/Home";
 import { NotificationProvider } from "./contexts/NotificationContext";
-import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { AuthProvider } from "./contexts/AuthContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import './App.css';
 import Blog from "./pages/Blog";
 import BookConsultation from "./pages/BookConsultation";
 import LawyerBookings from "./pages/LawyerBookings";
-import ChatSystem from "./pages/ChatSystem";
 import ChatPage from "./pages/chatPage";
 import ClientMessages from "./pages/ClientMessages";
 import AuthCallback from "./pages/AuthCallback"
 import EditProfile from "./pages/EditProfile"
+import CompleteProfile from "./pages/CompleteProfile";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
+import GuestRoute from "./components/auth/GuestRoute";
 import Payments from "./components/dashboard/Payment"
 
 // Simple Layout component with Chatbot
@@ -56,29 +60,15 @@ const Layout = ({ children, assistant = false }) => {
   );
 };
 
-// Simple Protected Route
-const ProtectedRoute = ({ children, allowedRoles = [], loginPath = "/client-login" }) => {
-  const { isAuthenticated, loading, user } = useAuth();
-  const location = useLocation();
+const CLIENT = ["client"];
+const LAWYER = ["lawyer"];
 
-  if (loading)
-    return (
-      <div className="flex justify-center items-center h-screen">
-        <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-blue-500"></div>
-      </div>
-    );
-
-  if (!isAuthenticated)
-    return <Navigate to={loginPath} replace state={{ from: location.pathname + location.search }} />;
-
-  const role = user?.user_metadata?.role;
-
-  if (allowedRoles.length > 0 && !allowedRoles.includes(role)) {
-    return <Navigate to="/" />;
-  }
-
-  return children;
+// Old chat links: one page per conversation now, and lists on the page of each role.
+const OldChatLink = () => {
+  const conversation = new URLSearchParams(useLocation().search).get("conversation");
+  return <Navigate to={conversation ? `/chat/${conversation}` : "/messages"} replace />;
 };
+const OldMessageLink = () => <Navigate to={`/lawyers/${useParams().id}`} replace />;
 
 const App = () => {
   return (
@@ -88,14 +78,17 @@ const App = () => {
           <NotificationProvider>
             <Routes>
               {/* Public Routes */}
-              <Route path="/client-login" element={<ClientLogin />} />
-              <Route path="/lawyer-login" element={<LawyerLogin />} />
-              <Route path="/client-signup" element={<ClientSignup />} />
-              <Route path="/lawyer-signup" element={<LawyerSignup />} />
+              <Route path="/client-login" element={<GuestRoute><ClientLogin /></GuestRoute>} />
+              <Route path="/lawyer-login" element={<GuestRoute><LawyerLogin /></GuestRoute>} />
+              <Route path="/client-signup" element={<GuestRoute><ClientSignup /></GuestRoute>} />
+              <Route path="/lawyer-signup" element={<GuestRoute><LawyerSignup /></GuestRoute>} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/complete-profile" element={<ProtectedRoute profileOptional><CompleteProfile /></ProtectedRoute>} />
               <Route path="/help" element={<HelpCenter />} />
               <Route path="/signup" element={<Navigate to="/client-signup" />} />
               <Route path="/login" element={<Navigate to="/client-login" />} />
-              <Route path="/lawyer/bookings" element={<ProtectedRoute loginPath="/lawyer-login"><LawyerBookings/></ProtectedRoute>}/>
+              <Route path="/lawyer/bookings" element={<ProtectedRoute roles={LAWYER} approved loginPath="/lawyer-login"><LawyerBookings/></ProtectedRoute>}/>
               <Route path="/" element={<Layout><Home /></Layout>} />
               <Route path="/lawyers" element={<Layout><LawyerList /></Layout>} />
               <Route path="/lawyers/:id" element={<Layout><LawyerProfile /></Layout>} />
@@ -105,20 +98,20 @@ const App = () => {
               <Route path="/faq" element={<Layout><FAQPage /></Layout>} />
               <Route path="/blog" element={<Layout><Blog /></Layout>} />
               <Route path="/lawyers/:id/book" element={<BookConsultation />} />
-              <Route path="/chat" element={<ProtectedRoute><ChatSystem/></ProtectedRoute>}/>
-              <Route path="/chat/:id" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
-              <Route path="/client-messages" element={<ProtectedRoute><ClientMessages /></ProtectedRoute>} />
+              <Route path="/chat" element={<OldChatLink />}/>
+              <Route path="/chat/:id" element={<ProtectedRoute roles={[...CLIENT, ...LAWYER]}><ChatPage /></ProtectedRoute>} />
+              <Route path="/client-messages" element={<ProtectedRoute roles={CLIENT}><ClientMessages /></ProtectedRoute>} />
 
               {/* Protected Routes */}
-              <Route path="/dashboard" element={<ProtectedRoute loginPath="/lawyer-login"><Dashboard /></ProtectedRoute>} />
-              <Route path="/payments" element={<ProtectedRoute loginPath="/lawyer-login"><Payments /></ProtectedRoute>} />
-              <Route path="/edit-profile" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
+              <Route path="/dashboard" element={<ProtectedRoute roles={LAWYER} loginPath="/lawyer-login"><Dashboard /></ProtectedRoute>} />
+              <Route path="/payments" element={<ProtectedRoute roles={LAWYER} loginPath="/lawyer-login"><Payments /></ProtectedRoute>} />
+              <Route path="/edit-profile" element={<ProtectedRoute roles={CLIENT}><EditProfile /></ProtectedRoute>} />
               <Route path="/auth/callback" element={<AuthCallback />} />
-              <Route path="/profile" element={<ProtectedRoute><Layout><UserProfile /></Layout></ProtectedRoute>} />
-              <Route path="/messages" element={<ProtectedRoute><Layout><Messages /></Layout></ProtectedRoute>} />
-              <Route path="/messages/:id" element={<ProtectedRoute><Layout><Messages /></Layout></ProtectedRoute>} />
+              <Route path="/profile" element={<ProtectedRoute roles={CLIENT}><Layout><UserProfile /></Layout></ProtectedRoute>} />
+              <Route path="/messages" element={<ProtectedRoute roles={[...CLIENT, ...LAWYER]}><Messages /></ProtectedRoute>} />
+              <Route path="/messages/:id" element={<OldMessageLink />} />
 
-              <Route path="/lawyer/edit-profile" element={<ProtectedRoute loginPath="/lawyer-login"><EditLawyerProfile /></ProtectedRoute>} />
+              <Route path="/lawyer/edit-profile" element={<ProtectedRoute roles={LAWYER} loginPath="/lawyer-login"><EditLawyerProfile /></ProtectedRoute>} />
               {/* Fallback */}
               <Route path="*" element={<NotFound />} />
             </Routes>

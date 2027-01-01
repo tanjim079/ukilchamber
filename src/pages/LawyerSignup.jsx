@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../hooks/useTranslation';
+import StatusMessage from '../components/common/StatusMessage';
+import AuthCard from '../components/auth/AuthCard';
+import { passwordProblem, profileProblem, signUpProblem, SPECIALIZATIONS } from '../utils/accountRules';
 import { AiOutlineHome } from 'react-icons/ai';
 import logo from '../../public/logo drk.png'
 
@@ -21,19 +24,19 @@ export default function LawyerSignup() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [confirmEmail, setConfirmEmail] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (formData.password !== formData.confirmPassword) {
-      return setError(t('passwordMismatch'));  // use translation key
-    }
+    const problem = profileProblem("lawyer", formData) || passwordProblem(formData.password, formData.confirmPassword);
+  if (problem) return setError(problem);
 
     try {
       setError('');
       setLoading(true);
-      await register({
+      const outcome = await register({
         email: formData.email,
         password: formData.password,
         role: "lawyer",
@@ -44,10 +47,10 @@ export default function LawyerSignup() {
         barNumber: formData.barNumber,
         experience: formData.experience,
       });
-      navigate('/dashboard');
+      if (outcome === "confirm") setConfirmEmail(true); // otherwise GuestRoute moves on
     } catch (err) {
-      console.log(err)
-      setError(t('accountCreationFailed'));  // use translation key
+      console.error(err);
+      setError(signUpProblem(err));
     } finally {
       setLoading(false);
     }
@@ -61,16 +64,13 @@ export default function LawyerSignup() {
     }));
   };
 
-  const specializations = [
-    'Corporate Law',
-    'Criminal Law',
-    'Family Law',
-    'Immigration Law',
-    'Intellectual Property',
-    'Real Estate Law',
-    'Tax Law',
-    'Other'
-  ];
+  if (confirmEmail)
+    return (
+      <AuthCard title={t("confirmEmailTitle")}>
+        <StatusMessage type="info">{t("confirmEmailText")}</StatusMessage>
+        <Link to="/lawyer-login" className="block mt-6 text-center font-medium text-blue-600 hover:text-blue-500">{t("backToLogin")}</Link>
+      </AuthCard>
+    );
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 py-12 px-4 sm:px-6 lg:px-8 flex items-center">
@@ -94,11 +94,7 @@ export default function LawyerSignup() {
             {t('joinNetwork')}  {/* use translation key */}
           </p>
         </div>
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg">
-            {error}
-          </div>
-        )}
+        {error && <StatusMessage>{t(error)}</StatusMessage>}
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="rounded-md shadow-sm space-y-4">
             <div className="grid grid-cols-2 gap-4">
@@ -186,7 +182,7 @@ export default function LawyerSignup() {
                 onChange={handleChange}
               >
                 <option value="">{t('selectSpecialization')}</option>  {/* use translation key */}
-                {specializations.map(spec => (
+                {SPECIALIZATIONS.map(spec => (
                   <option key={spec} value={spec}>{spec}</option>
                 ))}
               </select>
@@ -219,6 +215,7 @@ export default function LawyerSignup() {
                 value={formData.password}
                 onChange={handleChange}
               />
+              <p className="mt-1 text-xs text-gray-500">{t("passwordRules")}</p>
             </div>
             <div>
               <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">

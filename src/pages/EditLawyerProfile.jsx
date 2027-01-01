@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../services/supabaseClient'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
+import { SPECIALIZATIONS } from '../utils/accountRules'
 import { useTranslation } from '../hooks/useTranslation'
 import StatusMessage from '../components/common/StatusMessage'
 
 const EditLawyerProfile = () => {
 
 const { t } = useTranslation()
+const { refreshAccount } = useAuth()
 
 const [loading,setLoading] = useState(false)
 // loading, ready or failed
@@ -18,6 +21,7 @@ const [firstName,setFirstName] = useState('')
 const [lastName,setLastName] = useState('')
 const [phone,setPhone] = useState('')
 const [barNumber,setBarNumber] = useState('')
+const [specialization,setSpecialization] = useState('')
 const [yearsExp,setYearsExp] = useState('')
 
 const [fee,setFee] = useState('')
@@ -68,36 +72,14 @@ setProfileState('failed')
 return
 }
 
-let { data, error } = await supabase
-.from("lawyers")
-.select("*")
-.eq("id",user.id)
+const { data, error } = await supabase
+.rpc("my_lawyer_profile")
 .maybeSingle()
 
-// Only a confirmed missing row may be created, never after a failed read.
 if(error){
 console.error(error)
 setProfileState('failed')
 return
-}
-
-if(!data){
-
-await supabase.from("lawyers").insert([
-{
-id:user.id,
-availability:defaultAvailability
-}
-])
-
-const res = await supabase
-.from("lawyers")
-.select("*")
-.eq("id",user.id)
-.single()
-
-data = res.data
-
 }
 
 if(!data){
@@ -109,6 +91,7 @@ setFirstName(data.first_name || '')
 setLastName(data.last_name || '')
 setPhone(data.phone || '')
 setBarNumber(data.bar_number || '')
+setSpecialization(data.specialization || '')
 setYearsExp(data.experience || '')
 
 setFee(data.consultation_fee || '')
@@ -178,9 +161,10 @@ first_name:firstName,
 last_name:lastName,
 phone:phone,
 bar_number:barNumber,
-experience:Number(yearsExp),
+specialization:specialization,
+experience:String(yearsExp).trim(), // empty stays empty: 0 years would be made up
 
-consultation_fee:Number(fee),
+consultation_fee:Number(fee) > 0 ? Number(fee) : null, // no fee yet is not a fee of 0
 about:about,
 expertise:expertiseArray,
 availability:availability
@@ -200,6 +184,8 @@ setSaveResult('failed')
 }else{
 
 setSaveResult('saved')
+// A changed name or bar number may need a new review.
+refreshAccount()
 
 }
 
@@ -292,7 +278,25 @@ className="w-full border p-2 rounded mt-2"
 </div>
 
 
-<div className="mb-6">
+<div className="grid md:grid-cols-2 gap-4 mb-6">
+
+<div>
+<label htmlFor="specialization" className="font-semibold">{t("specialization")}</label>
+<select
+id="specialization"
+value={specialization}
+onChange={(e)=>setSpecialization(e.target.value)}
+className="w-full border p-2 rounded mt-2"
+>
+<option value="">{t("selectSpecialization")}</option>
+{/* Keep a stored value that is not on today's list. */}
+{[...new Set([...SPECIALIZATIONS, specialization])].filter(Boolean).map(s=>(
+<option key={s} value={s}>{s}</option>
+))}
+</select>
+</div>
+
+<div>
 
 <label className="font-semibold">Years of Experience</label>
 
@@ -302,6 +306,8 @@ value={yearsExp}
 onChange={(e)=>setYearsExp(e.target.value)}
 className="w-full border p-2 rounded mt-2"
 />
+
+</div>
 
 </div>
 

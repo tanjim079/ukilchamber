@@ -1,189 +1,164 @@
-import { useState, useEffect, useContext, createContext } from "react";
+import { useCallback, useState, useEffect, useContext, createContext, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../services/supabaseClient";
+import { getAccount, isOutdated, registerProfile } from "../services/accountService";
 
 // create context
 export const AuthContext = createContext(null);
 
+const NO_ACCOUNT = { userId: null, state: "loading", data: null };
+
 // provider
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [sessionLoading, setSessionLoading] = useState(true);
+  // state: loading, ready, failed, or outdated (the database does not know this app version)
+  const [account, setAccount] = useState(NO_ACCOUNT);
+  // True while a sign-up is between its two steps, so no page reacts to the half-made account.
+  const [registering, setRegistering] = useState(false);
+  // True after the session ended without pressing "log out" here.
+  const [sessionEnded, setSessionEnded] = useState(false);
   const navigate = useNavigate();
+  const currentId = useRef(null);
+  const leaving = useRef(false);
+  const lastAsk = useRef(0);
 
   // =========================
   // Listen for auth session
   // =========================
   useEffect(() => {
-    const getSession = async () => {
-      const { data } = await supabase.auth.getSession();
-      setUser(data.session?.user || null);
-      setLoading(false);
+    const show = (session) => {
+      const next = session?.user || null;
+      const hadUser = currentId.current !== null;
+      currentId.current = next?.id ?? null;
+      // A refreshed token brings a new but equal user object; keep the old one.
+      setUser((old) => (old && next && old.id === next.id && old.email === next.email ? old : next));
+      if (next) setSessionEnded(false);
+      else if (hadUser && !leaving.current) setSessionEnded(true);
     };
 
-    getSession();
+    supabase.auth.getSession().then(({ data }) => {
+      show(data.session);
+      setSessionLoading(false);
+    });
 
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setUser(session?.user || null);
-      }
-    );
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => show(session));
 
-    return () => {
-      listener.subscription.unsubscribe();
-    };
+    return () => listener.subscription.unsubscribe();
   }, []);
 
   // =========================
-  // Role based redirect
+  // Role and status, from the database
   // =========================
-    const handleRoleBasedRedirect = (userData, returnTo) => {
-    const role = userData?.user_metadata?.role;
-      
-      if (returnTo) {
-        navigate(returnTo, { replace: true });
-      } else if (role === "lawyer") {
-        navigate("/dashboard", { replace: true });
-      } else if (role === "client") {
-        navigate("/lawyers", { replace: true });
-      } else {
-        navigate("/", { replace: true });
-      }
-    };
+  const userId = user?.id ?? null;
+
+  const refreshAccount = useCallback(async () => {
+    const id = currentId.current;
+    if (!id) return null;
+    const ask = ++lastAsk.current;
+    try {
+      const data = await getAccount();
+      // A slow older answer must not replace a newer one.
+      if (currentId.current === id && lastAsk.current === ask) setAccount({ userId: id, state: "ready", data });
+      return data;
+    } catch (err) {
+      console.error("Account error:", err);
+      if (currentId.current !== id || lastAsk.current !== ask) return null;
+      const outdated = isOutdated(err);
+      // A failed check in the background does not take a working page away.
+      setAccount((old) => (old.userId === id && old.state === "ready" && !outdated ? old : { userId: id, state: outdated ? "outdated" : "failed", data: null }));
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!userId) return setAccount(NO_ACCOUNT);
+    refreshAccount();
+
+    // An admin may have changed the status while this tab was in the background.
+    const check = () => document.visibilityState === "visible" && refreshAccount();
+    document.addEventListener("visibilitychange", check);
+    return () => document.removeEventListener("visibilitychange", check);
+  }, [userId, refreshAccount]);
+
+  const retryAccount = useCallback(() => {
+    setAccount(NO_ACCOUNT);
+    return refreshAccount();
+  }, [refreshAccount]);
 
   // =========================
   // LOGIN
   // =========================
-  // returnTo: the page the visitor was on when asked to log in, if any
-  const login = async (email, password, expectedRole, returnTo) => {
-  try {
-    setError(null);
-
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
+  // The login page moves on by itself once the role is known (see GuestRoute).
+  // A wrong login page no longer logs the person out: they simply land on their own home.
+  const login = async (email, password) => {
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) throw error;
-
-    const actualRole = data.user?.user_metadata?.role;
-
-    // 🚨 ROLE CHECK
-    if (expectedRole && actualRole !== expectedRole) {
-      await supabase.auth.signOut();
-      throw new Error(`Please login from ${actualRole} login page`);
-    }
-
-    handleRoleBasedRedirect(data.user, returnTo);
-    return data.user;
-  } catch (err) {
-    setError(err.message);
-    throw err;
-  }
-};
+  };
 
   // =========================
   // REGISTER
   // =========================
-  const register = async ({
-  email,
-  password,
-  role,
-  firstName,
-  lastName,
-  phone,
-  specialization,
-  barNumber,
-  experience,
-}) => {
-  try {
-    setError(null);
-
-    // 1️⃣ Create auth user
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { role } },
-    });
-
-    if (error) throw error;
-
-    // 2️⃣ Get correct user (important)
-    let userId = data?.user?.id;
-
-    // If user null, get from session
-    if (!userId) {
-      const { data: sessionData } = await supabase.auth.getSession();
-      userId = sessionData?.session?.user?.id;
-    }
-
-    if (!userId) throw new Error("User ID not found");
-
-    // 3️⃣ Insert into lawyer table
-    if (role === "lawyer") {
-      const { error: insertError } = await supabase.from("lawyers").insert([
-        {
-          id: userId,
-          email,
-          first_name: firstName || "",
-          last_name: lastName || "",
-          phone: phone || "",
-          specialization: specialization || "",
-          bar_number: barNumber || "",
-          experience: experience || "",
+  // Returns "ready", or "confirm" when the email address must be confirmed first.
+  // If the second step fails, the account exists without a profile, and the app
+  // opens /complete-profile with these answers filled in.
+  const register = async ({ email, password, role, ...form }) => {
+    setRegistering(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          // Hints for /complete-profile. They decide nothing.
+          data: { role, ...form },
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
-      ]);
+      });
+      if (error) throw error;
+      if (!data.session) return "confirm";
 
-      if (insertError) {
-        console.error("LAWYER INSERT ERROR:", insertError);
-        throw insertError;
-      }
+      await registerProfile(role, form).catch((err) => console.error("Register error:", err));
+      currentId.current = data.session.user.id;
+      await refreshAccount();
+      return "ready";
+    } finally {
+      setRegistering(false);
     }
-
-    // 4️⃣ Insert into client table
-    if (role === "client") {
-      const { error: insertError } = await supabase.from("clients").insert([
-        {
-          id: userId,
-          email,
-          first_name: firstName || "",
-          last_name: lastName || "",
-          phone: phone || "",
-        },
-      ]);
-
-      if (insertError) throw insertError;
-    }
-
-    return true;
-  } catch (err) {
-    console.error("REGISTER ERROR:", err);
-    setError(err.message);
-    throw err;
-  }
-};
+  };
 
   // =========================
   // LOGOUT
   // =========================
   const logout = async () => {
     // Leave first: on a private page, losing the user would open the login page.
+    leaving.current = true;
     navigate("/");
-    await supabase.auth.signOut();
-    setUser(null);
+    const { error } = await supabase.auth.signOut();
+    // Offline, the session is still there. Saying "logged out" would be wrong on a shared computer.
+    if (error) console.error("Logout error:", error);
+    leaving.current = false;
   };
+
+  const known = account.userId === userId && account.state !== "loading";
+  const role = known ? account.data?.role ?? null : null;
 
   const value = {
     user,
-    loading,
-    error,
+    role,
+    account: known ? account.data : null,
+    accountState: known ? account.state : "loading",
+    loading: sessionLoading || (!!user && !known),
+    registering,
+    sessionEnded,
     login,
     register,
     logout,
+    refreshAccount,
+    retryAccount,
     isAuthenticated: !!user,
-    isLawyer: user?.user_metadata?.role === "lawyer",
-    isClient: user?.user_metadata?.role === "client",
+    isLawyer: role === "lawyer",
+    isClient: role === "client",
+    isAdmin: role === "admin" || role === "super_admin",
   };
 
   return (

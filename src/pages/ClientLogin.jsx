@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import StatusMessage from '../components/common/StatusMessage';
+import { loginProblem } from '../utils/accountRules';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../hooks/useTranslation';
 import { AiOutlineHome } from 'react-icons/ai';
@@ -13,7 +15,7 @@ const ClientLogin = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth();
+  const { login, sessionEnded } = useAuth();
   const navigate = useNavigate();
   const returnTo = useLocation().state?.from;
   const { t } = useTranslation();
@@ -27,12 +29,12 @@ const ClientLogin = () => {
       setError("");
       setLoading(true);
 
-      await login(email, password, "client", returnTo);
+      await login(email, password);
 
     } catch (err) {
 
-      console.log(err);
-      setError("Login failed");
+      console.error(err);
+      setError(loginProblem(err));
 
     } finally {
 
@@ -53,6 +55,7 @@ const ClientLogin = () => {
     } catch (err) {
 
       console.error(err);
+      setError("googleFailed");
 
     }
 
@@ -111,15 +114,8 @@ const ClientLogin = () => {
 
           <form className="space-y-6" onSubmit={handleSubmit}>
 
-            {error && (
-
-              <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded">
-
-                {error}
-
-              </div>
-
-            )}
+            {error && <StatusMessage>{t(error)}</StatusMessage>}
+            {!error && sessionEnded && <StatusMessage type="info">{t("sessionEnded")}</StatusMessage>}
 
 
 
@@ -253,7 +249,7 @@ const ClientLogin = () => {
                 className="w-5 h-5"
               />
 
-              Continue with Google
+              {t("continueWithGoogle")}
 
             </button>
 

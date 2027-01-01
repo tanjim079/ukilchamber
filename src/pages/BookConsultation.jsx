@@ -6,21 +6,32 @@ import { initiatePayment } from "../services/paymentService";
 import { useAuth } from "../contexts/AuthContext";
 import { useTranslation } from "../hooks/useTranslation";
 import StatusMessage from "../components/common/StatusMessage";
-import { dayName, dhakaNow, holdsSlot, isPastSlot, isRealDate } from "../utils/bookingTime";
+import { dayName, dhakaNow, isPastSlot, isRealDate, slotMinutes } from "../utils/bookingTime";
 import { saveDraft, takeDraft } from "../utils/bookingDraft";
+
+// Reasons the server gives for refusing a booking
+const REFUSALS = {
+  slot_taken: "bookingTaken",
+  slot_past: "bookingPast",
+  slot_not_offered: "bookingPickSlot",
+  fee_missing: "bookingNoFee",
+  lawyer_unavailable: "lawyerUnavailable",
+  client_required: "clientRequired",
+  too_many_unpaid: "tooManyUnpaid",
+};
 
 const BookConsultation = () => {
 
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const { user } = useAuth();
+  const { user, isAuthenticated, isClient, loading: accountLoading } = useAuth();
   const { t } = useTranslation();
 
   const [lawyer, setLawyer] = useState(null);
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
-  // Active bookings for the selected date: null while loading
+  // Start minutes of the taken slots on the selected date: null while loading
   const [bookedSlots, setBookedSlots] = useState(null);
   const [slotsFailed, setSlotsFailed] = useState(false);
   // loading, ready, missing or failed
@@ -42,6 +53,7 @@ const BookConsultation = () => {
       .from("lawyers")
       .select(PUBLIC_LAWYER_COLUMNS)
       .eq("id", id)
+      .eq("approval_status", "approved")
       .maybeSingle();
 
     if (error) {
@@ -74,18 +86,14 @@ const BookConsultation = () => {
   const availableTimes = (dateIsValid && lawyer?.availability?.[dayName(selectedDate)]) || [];
 
   // Throws when the answer is unknown, so an error never looks like a free slot.
-  const fetchActiveBookings = useCallback(async (date) => {
+  const fetchTakenSlots = useCallback(async (date) => {
 
     const { data, error } = await supabase
-      .from("bookings")
-      .select("booking_time,status,payment_status,created_at")
-      .eq("lawyer_id", id)
-      .eq("booking_date", date)
-      .in("status", ["pending","accepted"]);
+      .rpc("occupied_slots", { p_lawyer_id: id, p_date: date });
 
     if (error) throw error;
 
-    return data.filter((b) => holdsSlot(b));
+    return data;
 
   }, [id]);
 
@@ -98,15 +106,15 @@ const BookConsultation = () => {
     setSlotsFailed(false);
 
     try {
-      const bookings = await fetchActiveBookings(date);
+      const taken = await fetchTakenSlots(date);
       // Ignore a slow answer for a date that is no longer selected.
-      if (latestDate.current === date) setBookedSlots(bookings);
+      if (latestDate.current === date) setBookedSlots(taken);
     } catch (err) {
       console.error(err);
       if (latestDate.current === date) setSlotsFailed(true);
     }
 
-  }, [fetchActiveBookings]);
+  }, [fetchTakenSlots]);
 
   useEffect(() => {
     if (dateIsValid) loadSlots(selectedDate);
@@ -119,7 +127,7 @@ const BookConsultation = () => {
   };
 
   const isBooked = (time) => {
-    return bookedSlots?.some(b => b.booking_time === time);
+    return bookedSlots?.includes(slotMinutes(time));
   };
 
   const fee = Number(lawyer?.consultation_fee);
@@ -147,8 +155,7 @@ const BookConsultation = () => {
     setSubmitting(null);
   };
 
-  // Checks everything before the booking row is created. The server does not
-  // repeat these checks yet, so they guide honest visitors but stop nobody else.
+  // Quick answers for the visitor. create_booking repeats every check on the server.
   const book = async (paymentType) => {
 
     if (!hasFee) return { type: "error", key: "bookingNoFee" };
@@ -168,14 +175,8 @@ const BookConsultation = () => {
       return null;
     }
 
-    // 🔥 DOUBLE CHECK SLOT
-    const active = await fetchActiveBookings(selectedDate);
-
-    if (active.some(b => b.booking_time === selectedTime)) {
-      setBookedSlots(active);
-      setSelectedTime("");
-      return { type: "error", key: "bookingTaken" };
-    }
+    // Lawyers and admins cannot book. An account without a profile finishes that first.
+    if (!isClient) return { type: "error", key: "clientRequired" };
 
     // ✅ FETCH REAL CLIENT PHONE
     const { data: clientData } = await supabase
@@ -189,25 +190,19 @@ const BookConsultation = () => {
       ? `${clientData.first_name} ${clientData.last_name}`
       : user.email;
 
-    const { data, error } = await supabase
-      .from("bookings")
-      .insert([
-        {
-          lawyer_id: id,
-          client_id: user.id,
-          client_name: user.email,
-          lawyer_name: lawyer?.first_name + " " + lawyer?.last_name,
-          booking_date: selectedDate,
-          booking_time: selectedTime,
-          status: "pending",
-          payment_status: "unpaid"
-        }
-      ])
-      .select();
+    const { data: booking, error } = await supabase.rpc("create_booking", {
+      p_lawyer_id: id,
+      p_date: selectedDate,
+      p_time: selectedTime
+    });
+
+    if (error && REFUSALS[error.message]) {
+      setSelectedTime("");
+      loadSlots(selectedDate);
+      return { type: "error", key: REFUSALS[error.message] };
+    }
 
     if (error) throw error;
-
-    const booking = data[0];
 
     // From here on the booking exists, so no message may say that it failed.
     setSelectedTime("");
@@ -224,7 +219,7 @@ const BookConsultation = () => {
     try {
 
       const paymentData = await initiatePayment({
-        amount: lawyer.consultation_fee,
+        amount: booking.fee_amount,
         name: clientName,
         email: user.email,
         phone: clientPhone,  // ✅ REAL PHONE
@@ -350,12 +345,18 @@ const BookConsultation = () => {
         <StatusMessage type={result.type} className="mt-6">{t(result.key)}</StatusMessage>
       )}
 
+      {isAuthenticated && !accountLoading && !isClient && (
+        <StatusMessage type="info" className="mt-6">{t("clientRequired")}</StatusMessage>
+      )}
+
+      <p className="mt-6 text-sm text-gray-500">{t("bookingNextSteps")}</p>
+
       {/* 🔥 PAYMENT BUTTONS */}
       <div className="mt-8 flex gap-4">
 
         <button
           onClick={() => handleBooking("later")}
-          disabled={submitting !== null || !hasFee}
+          disabled={submitting !== null || !hasFee || accountLoading}
           className={`px-6 py-3 rounded text-white ${submitting || !hasFee ? 'bg-gray-300 cursor-not-allowed' : 'bg-gray-500 hover:bg-gray-600'}`}
         >
           {submitting === "later" ? "Processing..." : "Pay Later"}
@@ -363,7 +364,7 @@ const BookConsultation = () => {
 
         <button
           onClick={() => handleBooking("now")}
-          disabled={submitting !== null || !hasFee}
+          disabled={submitting !== null || !hasFee || accountLoading}
           className={`px-6 py-3 rounded text-white ${submitting || !hasFee ? 'bg-blue-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}`}
         >
           {submitting === "now" ? "Processing..." : "Pay Now"}

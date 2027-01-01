@@ -1,274 +1,139 @@
-import { useEffect, useState } from "react";
-import { supabase } from "../services/supabaseClient";
-import { useNavigate } from "react-router-dom";   // ✅ ADDED
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useConsultations } from "../hooks/useConsultations";
 import { useTranslation } from "../hooks/useTranslation";
+import { answerBooking } from "../services/consultationService";
+import ChatStatus from "../components/chat/ChatStatus";
 import StatusMessage from "../components/common/StatusMessage";
 
+// Reasons the server gives for refusing an answer
+const REFUSALS = {
+  already_answered: "alreadyAnswered",
+  booking_expired: "bookingHasExpired",
+  slot_past: "bookingPast",
+  lawyer_unavailable: "notApprovedNow",
+};
+
+const STATUS = {
+  pending: ["waitingYourAnswer", "bg-yellow-100 text-yellow-700"],
+  accepted: ["accepted", "bg-green-100 text-green-700"],
+  rejected: ["rejected", "bg-red-100 text-red-700"],
+  expired: ["expiredUnpaid", "bg-gray-200 text-gray-700"],
+};
+
 const LawyerBookings = () => {
-
-  const navigate = useNavigate();   // ✅ ADDED
+  const navigate = useNavigate();
   const { t } = useTranslation();
-
-  const [bookings, setBookings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [updateError, setUpdateError] = useState(false);
+  const { consultations, readAt, now, loading, failed, reload } = useConsultations();
+  const [updateError, setUpdateError] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
 
-  useEffect(() => {
-    fetchBookings();
-  }, []);
+  const bookings = consultations.filter((c) => c.booking_id);
 
-  const fetchBookings = async () => {
-
-    const { data: userData } = await supabase.auth.getUser();
-    const lawyer = userData?.user;
-
-    if (!lawyer) {
-      setLoadError(true);
-      setLoading(false);
-      return;
-    }
-
-    const { data: bookingData, error } = await supabase
-      .from("bookings")
-      .select("*")
-      .eq("lawyer_id", lawyer.id)
-      .order("booking_date", { ascending: true });
-
-    if (error) {
-      console.error(error);
-      setLoadError(true);
-      setLoading(false);
-      return;
-    }
-
-    const updated = await Promise.all(
-      bookingData.map(async (b) => {
-
-        const { data: client } = await supabase
-          .from("clients")
-          .select("first_name,last_name,phone")
-          .eq("email", b.client_name)
-          .single();
-
-        return {
-          ...b,
-          client_full_name: client
-            ? client.first_name + " " + client.last_name
-            : b.client_name,
-          client_phone: client?.phone || "N/A"
-        };
-
-      })
-    );
-
-    setBookings(updated);
-    setLoadError(false);
-    setLoading(false);
-  };
-
-  const updateStatus = async (id, status) => {
+  const answer = async (id, status) => {
     if (updatingId) return;
 
     setUpdatingId(id);
-    setUpdateError(false);
-
-    const { data, error } = await supabase
-      .from("bookings")
-      .update({ status })
-      .eq("id", id)
-      .select("id");
-
-    // An update that matches no row is not reported as an error.
-    if (error || data.length === 0) {
-      console.error(error);
-      setUpdateError(true);
-    } else {
-      await fetchBookings();
+    setUpdateError(null);
+    try {
+      await answerBooking(id, status);
+    } catch (err) {
+      console.error(err);
+      setUpdateError(REFUSALS[err.message] || "statusUpdateFailed");
     }
-
+    await reload(); // also after a refusal: something changed since this page was read
     setUpdatingId(null);
   };
 
-  const getStatusStyle = (status) => {
-    if (status === "pending") return "bg-yellow-100 text-yellow-700";
-    if (status === "accepted") return "bg-green-100 text-green-700";
-    if (status === "rejected") return "bg-red-100 text-red-700";
-    return "bg-gray-100";
-  };
+  if (loading) return <div className="p-10 text-center">{t("loadingText")}</div>;
 
-  if (loading)
-    return (
-      <div className="p-10 text-center">
-        Loading bookings...
-      </div>
-    );
+  const count = (status) => bookings.filter((b) => b.status === status).length;
 
   return (
     <div className="min-h-screen bg-gray-100 p-6">
-
       <div className="max-w-7xl mx-auto">
-
-        {/* 🔙 BACK BUTTON (ADDED) */}
         <div className="mb-4">
           <button
             onClick={() => navigate(-1)}
             className="flex items-center gap-2 bg-white border px-4 py-2 rounded-lg shadow hover:bg-gray-100"
           >
-            ← Back
+            ← {t("back")}
           </button>
         </div>
 
         {/* HEADER */}
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">Booking Requests</h1>
+          <h1 className="text-3xl font-bold">{t("bookingRequests")}</h1>
         </div>
 
-        {loadError && (
-          <StatusMessage className="mb-6" onRetry={fetchBookings}>{t("loadFailed")}</StatusMessage>
-        )}
-        {updateError && (
-          <StatusMessage className="mb-6">{t("statusUpdateFailed")}</StatusMessage>
-        )}
+        {failed && <StatusMessage className="mb-6" onRetry={reload}>{t("loadFailed")}</StatusMessage>}
+        {updateError && <StatusMessage className="mb-6">{t(updateError)}</StatusMessage>}
 
         {/* STATS */}
         <div className="grid md:grid-cols-3 gap-4 mb-8">
-
-          <div className="bg-white p-6 rounded-xl shadow">
-            <p className="text-gray-500">Total Bookings</p>
-            <h2 className="text-3xl font-bold">{bookings.length}</h2>
-          </div>
-
-          <div className="bg-white p-6 rounded-xl shadow">
-            <p className="text-gray-500">Pending</p>
-            <h2 className="text-3xl font-bold text-yellow-600">
-              {bookings.filter(b=>b.status==="pending").length}
-            </h2>
-          </div>
-
-          <div className="bg-white p-6 rounded-xl shadow">
-            <p className="text-gray-500">Accepted</p>
-            <h2 className="text-3xl font-bold text-green-600">
-              {bookings.filter(b=>b.status==="accepted").length}
-            </h2>
-          </div>
-
+          {[
+            ["totalBookings", bookings.length, ""],
+            ["pending", count("pending"), "text-yellow-600"],
+            ["accepted", count("accepted"), "text-green-600"],
+          ].map(([key, value, color]) => (
+            <div key={key} className="bg-white p-6 rounded-xl shadow">
+              <p className="text-gray-500">{t(key)}</p>
+              <h2 className={`text-3xl font-bold ${color}`}>{failed ? "–" : value}</h2>
+            </div>
+          ))}
         </div>
 
         {/* TABLE CARD */}
         <div className="bg-white rounded-xl shadow overflow-hidden">
-
           <div className="overflow-x-auto">
-
             <table className="w-full text-sm">
-
               <thead className="bg-gray-50 text-gray-600">
                 <tr>
-                  <th className="p-4 text-left">Client</th>
-                  <th className="p-4 text-left">Phone</th>
-                  <th className="p-4 text-left">Date</th>
-                  <th className="p-4 text-left">Time</th>
-                  <th className="p-4 text-left">Status</th>
-                  <th className="p-4 text-left">Action</th>
+                  {["roleClient", "date", "time", "status", "payment", "action", "chat"].map((key) => (
+                    <th key={key} className="p-4 text-left">{t(key)}</th>
+                  ))}
                 </tr>
               </thead>
-
               <tbody>
-                {bookings.map((b)=>(
-
-                  <tr key={b.id} className="border-t hover:bg-gray-50">
-
-                    <td className="p-4 font-semibold">
-                      {b.client_full_name}
-                    </td>
-
-                    <td className="p-4">
-                      {b.client_phone}
-                    </td>
-
-                    <td className="p-4">
-                      {b.booking_date}
-                    </td>
-
-                    <td className="p-4">
-                      {b.booking_time}
-                    </td>
-
-                    <td className="p-4">
-                      {(() => {
-                        let displayStatus = b.status;
-                        let style = getStatusStyle(b.status);
-
-                        if (b.status === "pending" && b.payment_status === "unpaid") {
-                          const createdStr = (b.created_at.endsWith('Z') || b.created_at.includes('+')) ? b.created_at : b.created_at + 'Z';
-                          const isExpired = (new Date() - new Date(createdStr)) / (1000 * 60 * 60) > 3;
-                          if (isExpired) {
-                            displayStatus = "Expired (Unpaid)";
-                            style = "bg-gray-200 text-gray-700";
-                          }
-                        }
-
-                        if (b.status === "accepted" && b.payment_status === "paid") {
-                           displayStatus = "Auto-Accepted (Paid)";
-                        }
-
-                        return (
-                          <span className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${style}`}>
-                            {displayStatus}
-                          </span>
-                        );
-                      })()}
-                    </td>
-
-                    <td className="p-4">
-                      {(() => {
-                        const createdStr2 = (b.created_at.endsWith('Z') || b.created_at.includes('+')) ? b.created_at : b.created_at + 'Z';
-                        const isExpired = b.status === "pending" && b.payment_status === "unpaid" && (new Date() - new Date(createdStr2)) / (1000 * 60 * 60) > 3;
-                        
-                        if (b.status === "pending" && !isExpired) {
-                          return (
-                            <div className="flex gap-2">
+                {bookings.map((b) => {
+                  const [label, style] = STATUS[b.status] || ["statusOther", "bg-gray-100"];
+                  return (
+                    <tr key={b.booking_id} className="border-t hover:bg-gray-50">
+                      <td className="p-4 font-semibold">{b.other_name || t("roleClient")}</td>
+                      <td className="p-4 whitespace-nowrap">{b.booking_date}</td>
+                      <td className="p-4 whitespace-nowrap">{b.booking_time}</td>
+                      <td className="p-4">
+                        <span className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${style}`}>{t(label)}</span>
+                      </td>
+                      {/* Payment is its own fact: paying never accepts a booking. */}
+                      <td className="p-4 whitespace-nowrap">{t(b.payment_status === "paid" ? "paid" : "unpaid")}</td>
+                      <td className="p-4">
+                        {b.status === "pending" ? (
+                          <div className="flex gap-2">
+                            {[["accepted", "accept", "bg-green-600 hover:bg-green-700"], ["rejected", "reject", "bg-red-600 hover:bg-red-700"]].map(([value, key, color]) => (
                               <button
-                                onClick={()=>updateStatus(b.id,"accepted")}
+                                key={value}
+                                onClick={() => answer(b.booking_id, value)}
                                 disabled={updatingId !== null}
-                                className="bg-green-600 hover:bg-green-700 text-white px-4 py-1 rounded-md text-sm disabled:opacity-50"
+                                className={`${color} text-white px-4 py-1 rounded-md text-sm disabled:opacity-50`}
                               >
-                                Accept
+                                {t(key)}
                               </button>
-
-                              <button
-                                onClick={()=>updateStatus(b.id,"rejected")}
-                                disabled={updatingId !== null}
-                                className="bg-red-600 hover:bg-red-700 text-white px-4 py-1 rounded-md text-sm disabled:opacity-50"
-                              >
-                                Reject
-                              </button>
-                            </div>
-                          );
-                        }
-                        
-                        return (
-                          <span className="text-gray-400 text-sm whitespace-nowrap">
-                            {isExpired ? "Time Expired" : "No action"}
-                          </span>
-                        );
-                      })()}
-                    </td>
-
-                  </tr>
-
-                ))}
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-gray-400 text-sm whitespace-nowrap">{t("noAction")}</span>
+                        )}
+                      </td>
+                      <td className="p-4"><ChatStatus row={b} readAt={readAt} now={now} /></td>
+                    </tr>
+                  );
+                })}
               </tbody>
-
             </table>
-
           </div>
-
         </div>
-
       </div>
-
     </div>
   );
 };

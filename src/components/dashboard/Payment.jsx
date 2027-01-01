@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../services/supabaseClient";
+import { getConsultations } from "../../services/consultationService";
 import { useTranslation } from "../../hooks/useTranslation";
 import StatusMessage from "../common/StatusMessage";
 
@@ -33,47 +34,18 @@ const Payments = () => {
       return;
     }
 
-    //////////////////////////////////////////////////////
-    // GET LAWYER CONSULTATION FEE
-    //////////////////////////////////////////////////////
-    const { data: lawyer, error: lawyerError } = await supabase
-      .from("lawyers")
-      .select("consultation_fee")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    const fee = lawyer?.consultation_fee || 0;
-
-    //////////////////////////////////////////////////////
-    // GET PAID BOOKINGS
-    //////////////////////////////////////////////////////
-    const { data: bookings, error: bookingsError } = await supabase
-      .from("bookings")
-      .select("*")
-      .eq("lawyer_id", user.id)
-      .eq("payment_status", "paid")
-      .order("booking_date", { ascending: false });
-
-    // Showing 0 BDT after a failed request would be wrong.
-    if (lawyerError || bookingsError) {
-      console.error(lawyerError || bookingsError);
+    // my_consultations gives the client's name instead of an email address, and the fee
+    // that was agreed. Old bookings have no such fee, and today's price is not it.
+    try {
+      const rows = await getConsultations();
+      const list = rows.filter(r => r.lawyer_id === user.id && r.payment_status === "paid").reverse();
+      setPayments(list);
+      setTotal(list.reduce((sum, p) => sum + Number(p.fee_amount || 0), 0));
+    } catch (err) {
+      // Showing 0 BDT after a failed request would be wrong.
+      console.error(err);
       setLoadError(true);
-      setLoading(false);
-      return;
     }
-
-    const list = (bookings || []).map(b => ({
-      ...b,
-      amount: fee
-    }));
-
-    setPayments(list);
-
-    //////////////////////////////////////////////////////
-    // TOTAL EARNINGS
-    //////////////////////////////////////////////////////
-    const totalAmount = list.reduce((sum, p) => sum + p.amount, 0);
-    setTotal(totalAmount);
 
     setLoading(false);
   };
@@ -102,6 +74,7 @@ const Payments = () => {
         <h3 className="text-green-700 font-semibold text-lg">
           Total Earnings: {total} BDT
         </h3>
+        {payments.some(p => !p.fee_amount) && <p className="text-sm text-green-800 mt-1">{t("amountMissingNote")}</p>}
       </div>
 
       {payments.length === 0 ? (
@@ -125,10 +98,10 @@ const Payments = () => {
 
             {payments.map(p => (
 
-              <tr key={p.id}>
+              <tr key={p.booking_id}>
 
                 <td className="border p-2">
-                  {p.client_name}
+                  {p.other_name || t("roleClient")}
                 </td>
 
                 <td className="border p-2 whitespace-nowrap">
@@ -140,7 +113,7 @@ const Payments = () => {
                 </td>
 
                 <td className="border p-2 text-green-600 font-semibold">
-                  {p.amount} BDT
+                  {p.fee_amount ? `${p.fee_amount} BDT` : t("amountNotRecorded")}
                 </td>
 
                 <td className="border p-2">

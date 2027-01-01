@@ -39,7 +39,7 @@ it.each([
   await show(page);
   await waitFor(() => expect(path()).toBe(`/${role}-login`));
   await logIn(role);
-  await waitFor(() => expect(path()).toBe(page === '/messages' ? '/client-messages' : page));
+  await waitFor(() => expect(path()).toBe(['/messages', '/chat'].includes(page) ? '/client-messages' : page));
   await waitFor(() => expect(document.body.textContent).not.toMatch(/Loading/));
 });
 
@@ -52,7 +52,7 @@ it('login without an earlier page still goes to the usual place', async () => {
 it('a lawyer opening /messages sees their client messages', async () => {
   await signIn('lawyer');
   await show('/messages');
-  expect(await screen.findByText('See Message')).toBeTruthy();
+  expect(await screen.findByText('চ্যাট খুলুন')).toBeTruthy();
   expect(path()).toBe('/dashboard');
 });
 
@@ -64,8 +64,8 @@ it('logging out of the dashboard ends on the home page', async () => {
   await waitFor(() => expect(path()).toBe('/'));
 });
 
-it('the dashboard greeting does not stay on "Loading"', async () => {
+it('a page of another role leads to the own start page', async () => {
   await signIn('client');
   await show('/dashboard');
-  expect(await screen.findByText('Welcome')).toBeTruthy();
+  await waitFor(() => expect(path()).toBe('/lawyers'));
 });

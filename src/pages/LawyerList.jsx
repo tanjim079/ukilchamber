@@ -3,12 +3,10 @@ import LawyerSearch from "../components/lawyers/LawyerSearch";
 import LawyerCard from "../components/lawyers/LawyerCard";
 import Pagination from "../components/common/Pagination";
 import { LawyerCardSkeleton } from "../components/common/Skeleton";
-import { useNotification } from "../contexts/NotificationContext";
 import StatusMessage from "../components/common/StatusMessage";
 import { useTranslation } from "../hooks/useTranslation";
 import { filterLawyers } from "../utils/filterLawyers";
 import { getLawyers } from "../services/supabaseApi";
-import { useOpenChat } from "../hooks/useOpenChat";
 
 import { useQuery } from '@tanstack/react-query';
 
@@ -17,10 +15,7 @@ const NO_LAWYERS = [];
 
 const LawyerList = () => {
 
-  const { addNotification } = useNotification();
-
   const { t } = useTranslation();
-  const openConversation = useOpenChat();
 
   const [filters, setFilters] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
@@ -36,29 +31,6 @@ const LawyerList = () => {
   const loading = isPending || (isError && isFetching);
 
   const filteredLawyers = useMemo(() => filterLawyers(lawyers, filters), [lawyers, filters]);
-
-  // -----------------------------
-  // CHAT OPEN FUNCTION
-  // -----------------------------
-
-  const openChat = async (lawyerId) => {
-
-    try {
-
-      await openConversation(lawyerId);
-
-    } catch (err) {
-
-      console.error("Chat error:", err);
-
-      addNotification({
-        type: "error",
-        message: t("chatOpenFailed")
-      });
-
-    }
-
-  };
 
   // -----------------------------
   // SEARCH FILTER
@@ -106,11 +78,7 @@ const LawyerList = () => {
               <LawyerCardSkeleton key={index} />
             ))
           : currentLawyers.map((lawyer) => (
-              <LawyerCard
-                key={lawyer.id}
-                lawyer={lawyer}
-                onMessage={() => openChat(lawyer.id)}
-              />
+              <LawyerCard key={lawyer.id} lawyer={lawyer} />
             ))}
 
       </div>

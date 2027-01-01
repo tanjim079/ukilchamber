@@ -34,30 +34,20 @@ const sent = async (content) => (await api.db()).messages.filter((m) => m.conten
 const pdf = () => new File(['x'], 'papers.pdf', { type: 'application/pdf' });
 const chat = `/chat/${IDS.conversation}`;
 
-describe('opening a chat with a lawyer', () => {
-  it('the button on a lawyer card opens one real conversation', async () => {
-    await show('/lawyers');
-    const before = (await api.db()).conversations.length;
-    await api.set({ delay: { 'POST /rest/v1/conversations': 200 } });
-    await userEvent.dblClick(await screen.findByLabelText('Message Nofee Lawyer'));
-    await box();
-    const { conversations } = await api.db();
-    expect(conversations).toHaveLength(before + 1);
-    expect(conversations.at(-1)).toMatchObject({ client_id: IDS.client, lawyer_id: IDS.lawyerWithoutFee });
-    expect(window.location.pathname).toBe(`/chat/${conversations.at(-1).id}`);
+describe('no chat without a booking', () => {
+  it.each([['/lawyers'], [`/lawyers/${IDS.lawyer}`]])('%s offers a booking, not a chat', async (path) => {
+    await show(path);
+    await screen.findAllByText('পরামর্শ বুক করুন');
+    expect(screen.queryByLabelText(/^Message/)).toBeNull();
+    expect(screen.queryByText('Message Lawyer')).toBeNull();
+    expect(document.querySelector('a[href*="/chat"], a[href*="/messages/"]')).toBeNull();
   });
 
-  it('an old /messages/:lawyer link opens the existing conversation', async () => {
-    await show(`/messages/${IDS.lawyer}`);
-    await box();
-    expect(window.location.pathname).toBe(chat);
-  });
-
-  it('creates nothing when the lookup fails', async () => {
+  it('an old /messages/:lawyer link leads to the lawyer, and creates nothing', async () => {
     const before = (await api.db()).conversations.length;
-    await api.set({ fail: { 'GET /rest/v1/conversations': 500 } });
     await show(`/messages/${IDS.lawyer}`);
-    expect((await screen.findByRole('alert')).textContent).toMatch(/চ্যাট খোলা যায়নি/);
+    await screen.findByText('পরামর্শ বুক করুন');
+    expect(window.location.pathname).toBe(`/lawyers/${IDS.lawyer}`);
     expect((await api.db()).conversations).toHaveLength(before);
   });
 

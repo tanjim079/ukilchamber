@@ -5,7 +5,9 @@ import { PUBLIC_LAWYER_COLUMNS } from "./lawyerColumns";
 export const getLawyers = async () => {
   const { data, error } = await supabase
     .from("lawyers")
-    .select(PUBLIC_LAWYER_COLUMNS);
+    .select(PUBLIC_LAWYER_COLUMNS)
+    // The database may also show a lawyer the own row, which is not for the public list.
+    .eq("approval_status", "approved");
 
   if (error) throw error;
 

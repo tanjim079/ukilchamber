@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../services/supabaseClient";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
+import { getConsultations } from "../services/consultationService";
+import ChatStatus from "../components/chat/ChatStatus";
 import { initiatePayment } from "../services/paymentService";
 import { useNotification } from "../contexts/NotificationContext";
 import { useTranslation } from "../hooks/useTranslation";
@@ -14,6 +16,8 @@ const Profile = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [payingId, setPayingId] = useState(null);
+  const [readAt, setReadAt] = useState(0);
+  const [now, setNow] = useState(Date.now);
 
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -24,7 +28,7 @@ const Profile = () => {
     const paymentStatus = searchParams.get("payment");
     if (paymentStatus) {
       if (paymentStatus === "success") {
-        addNotification({ type: "success", title: "Payment Successful", message: "Your booking is now confirmed." });
+        addNotification({ type: "success", title: t("paymentReturnTitle"), message: t("paymentReturnText") });
       } else if (paymentStatus === "failed") {
         addNotification({ type: "error", title: "Payment Failed", message: "There was an issue processing your payment." });
       } else if (paymentStatus === "cancelled") {
@@ -34,10 +38,14 @@ const Profile = () => {
       }
       navigate("/profile", { replace: true });
     }
-  }, [searchParams, navigate, addNotification]);
+  }, [searchParams, navigate, addNotification, t]);
 
   useEffect(() => {
     loadData();
+    // Accepting, paying and the end of a chat happen elsewhere, so look again now and then.
+    const clock = setInterval(() => setNow(Date.now()), 1000);
+    const refresh = setInterval(loadData, 60_000);
+    return () => { clearInterval(clock); clearInterval(refresh); };
   }, []);
 
   //////////////////////////////////////////////////////
@@ -67,37 +75,15 @@ const Profile = () => {
 
       setClient(clientData);
 
-      // ✅ bookings
-      const { data: bookingData, error: bookingError } = await supabase
-        .from("bookings")
-        .select("*")
-        .eq("client_id", user.id)
-        .order("booking_date", { ascending: true });
-
-      if (bookingError) throw bookingError;
-
-      // ✅ lawyers (IMPORTANT)
-      const { data: lawyersData, error: lawyersError } = await supabase
-        .from("lawyers")
-        .select("id, consultation_fee");
-
-      if (lawyersError) throw lawyersError;
-
-      // ✅ merge bookings + fee
-      let mergedBookings = (bookingData || []).map(b => {
-        const lawyer = lawyersData?.find(l => l.id === b.lawyer_id);
-
-        return {
-          ...b,
-          consultation_fee: lawyer?.consultation_fee || null
-        };
-      });
+      // Bookings with the lawyer's name, the agreed fee and the state of the chat
+      let mergedBookings = (await getConsultations()).filter(b => b.booking_id && b.client_id === user.id);
+      setReadAt(Date.now());
 
       // 🔥 FILTER OUT DUPLICATES: Hide pending if a paid/accepted one exists for the same slot
       mergedBookings = mergedBookings.filter(b => {
-        if (b.status === "pending" || b.payment_status === "unpaid") {
+        if (b.status === "pending" && b.payment_status === "unpaid") {
           const hasPaid = mergedBookings.some(
-            other => other.id !== b.id &&
+            other => other.booking_id !== b.booking_id &&
                      other.lawyer_id === b.lawyer_id &&
                      other.booking_date === b.booking_date &&
                      other.booking_time === b.booking_time &&
@@ -125,14 +111,14 @@ const Profile = () => {
   const handlePayNow = async (booking) => {
 
     if (payingId) return;
-    setPayingId(booking.id);
+    setPayingId(booking.booking_id);
 
     try {
 
       const { data: userData } = await supabase.auth.getUser();
       const user = userData?.user;
 
-      const amount = booking.consultation_fee;
+      const amount = booking.fee_amount;
 
       if (!amount) {
         setPayingId(null);
@@ -145,7 +131,7 @@ const Profile = () => {
         name: user.email,
         email: user.email,
         phone: "01700000000",
-        booking_id: booking.id
+        booking_id: booking.booking_id
       });
 
       if (paymentData?.GatewayPageURL) {
@@ -209,7 +195,7 @@ const Profile = () => {
 
       </div>
 
-      <div className="grid md:grid-cols-2 gap-8">
+      <div className="grid gap-8">
 
         {/* PERSONAL INFO */}
         <div className="min-w-0 break-words bg-white shadow rounded-lg p-6">
@@ -263,10 +249,12 @@ const Profile = () => {
 
                 {bookings.map(b => (
 
-                  <tr key={b.id}>
+                  <tr key={b.booking_id}>
 
-                    <td className="border p-2">
-                      {b.lawyer_name || "Lawyer"}
+                    {/* The chat comes first: a column at the end is out of sight on a phone. */}
+                    <td className="border p-2 min-w-44 space-y-2">
+                      <p>{b.other_name || t("roleLawyer")}</p>
+                      <ChatStatus row={b} readAt={readAt} now={Math.max(now, readAt)} />
                     </td>
 
                     <td className="border p-2 whitespace-nowrap">
@@ -285,9 +273,7 @@ const Profile = () => {
                         if (b.status === "accepted") bgClass = "bg-green-100 text-green-700";
                         if (b.status === "rejected") bgClass = "bg-red-100 text-red-700";
 
-                        const createdStr = (b.created_at.endsWith('Z') || b.created_at.includes('+')) ? b.created_at : b.created_at + 'Z';
-                        const isExpired = b.status === "expired" || b.status === "pending" && b.payment_status === "unpaid" && (new Date() - new Date(createdStr)) / (1000 * 60 * 60) > 3;
-                        if (isExpired) {
+                        if (b.status === "expired") {
                           displayStatus = "expired";
                           bgClass = "bg-gray-200 text-gray-700";
                         }
@@ -302,8 +288,8 @@ const Profile = () => {
 
                     {/* ✅ REAL FEE */}
                     <td className="border p-2 text-center">
-                      {b.consultation_fee
-                        ? `${b.consultation_fee} BDT`
+                      {b.fee_amount
+                        ? `${b.fee_amount} BDT`
                         : "N/A"}
                     </td>
 
@@ -318,12 +304,12 @@ const Profile = () => {
                           return <span className="text-green-600 font-semibold">Paid</span>;
                         }
 
-                        const createdStr2 = (b.created_at.endsWith('Z') || b.created_at.includes('+')) ? b.created_at : b.created_at + 'Z';
-                        const isExpired2 = b.status === "expired" || b.status === "pending" && b.payment_status === "unpaid" && (new Date() - new Date(createdStr2)) / (1000 * 60 * 60) > 3;
-
-                        if (isExpired2) {
+                        if (b.status === "expired") {
                           return <span className="text-gray-400 text-sm whitespace-nowrap">Time Expired</span>;
                         }
+
+                        // Older bookings have no agreed fee, and today's price is not it.
+                        if (!b.fee_amount) return <span className="text-gray-400">{t("unpaid")}</span>;
 
                         return (
                           <button

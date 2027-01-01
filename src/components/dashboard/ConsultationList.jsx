@@ -1,110 +1,72 @@
-import { useEffect, useState } from "react";
-import { supabase } from "../../services/supabaseClient";
+import { useState } from "react";
+import { useConsultations } from "../../hooks/useConsultations";
 import { useTranslation } from "../../hooks/useTranslation";
+import { completeConsultation } from "../../services/consultationService";
+import ChatStatus from "../chat/ChatStatus";
+import ConfirmDialog from "../common/ConfirmDialog";
 import StatusMessage from "../common/StatusMessage";
 
 const ConsultationList = () => {
-
   const { t } = useTranslation();
-  const [loadError, setLoadError] = useState(false);
+  const { consultations, readAt, now, loading, failed, reload } = useConsultations();
+  const [finishing, setFinishing] = useState(null);
 
-  const [accepted, setAccepted] = useState([]);
-  const [rejected, setRejected] = useState([]);
+  if (loading) return <div className="p-6">{t("loadingText")}</div>;
+  if (failed) return <StatusMessage onRetry={reload}>{t("loadFailed")}</StatusMessage>;
 
-  useEffect(() => {
-    fetchConsultations();
-  }, []);
+  const accepted = consultations.filter((c) => c.status === "accepted");
+  const rejected = consultations.filter((c) => c.status === "rejected");
 
-  const fetchConsultations = async () => {
-
-    setLoadError(false);
-
-    const { data: userData } = await supabase.auth.getUser();
-    const lawyer = userData?.user;
-
-    if (!lawyer) return;
-
-    const { data, error } = await supabase
-      .from("bookings")
-      .select("*")
-      .eq("lawyer_id", lawyer.id)
-      .order("booking_date",{ascending:true});
-
-    if (error) {
-      console.error(error);
-      setLoadError(true);
-      return;
-    }
-
-    // attach client info
-    const withClient = await Promise.all(
-      data.map(async (b) => {
-
-        const { data: client } = await supabase
-          .from("clients")
-          .select("first_name,last_name,phone")
-          .eq("email", b.client_name)
-          .single();
-
-        return {
-          ...b,
-          full_name: client
-            ? client.first_name + " " + client.last_name
-            : b.client_name,
-          phone: client?.phone || "N/A"
-        };
-      })
-    );
-
-    setAccepted(withClient.filter(b=>b.status==="accepted"));
-    setRejected(withClient.filter(b=>b.status==="rejected"));
-  };
-
-  const Card = ({item}) => (
-    <div className="border rounded-lg p-4 mb-3 bg-white shadow-sm">
-      <p><b>Client:</b> {item.full_name}</p>
-      <p><b>Phone:</b> {item.phone}</p>
-      <p><b>Date:</b> {item.booking_date}</p>
-      <p><b>Time:</b> {item.booking_time}</p>
+  // A function instead of a component: a component made here would be new at every
+  // render, and the clock renders every second.
+  const card = (c) => (
+    <div key={c.booking_id} className="border rounded-lg p-4 mb-3 bg-white shadow-sm">
+      <p><b>{t("roleClient")}:</b> {c.other_name || t("roleClient")}</p>
+      <p><b>{t("date")}:</b> {c.booking_date}</p>
+      <p><b>{t("time")}:</b> {c.booking_time}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <ChatStatus row={c} readAt={readAt} now={now} />
+        {c.can_complete && (
+          <button
+            type="button"
+            onClick={() => setFinishing(c)}
+            className="px-3 py-1 rounded text-sm bg-green-600 text-white hover:bg-green-700"
+          >
+            {t("markCompleted")}
+          </button>
+        )}
+      </div>
     </div>
   );
 
-  if (loadError)
-    return <StatusMessage onRetry={fetchConsultations}>{t("loadFailed")}</StatusMessage>;
-
   return (
     <div>
-
       {/* ACCEPTED */}
       <div className="mb-8">
-        <h2 className="text-xl font-bold text-green-700 mb-3">
-          Accepted Consultations
-        </h2>
-
-        {accepted.length === 0 && (
-          <p className="text-gray-500">No accepted consultations</p>
-        )}
-
-        {accepted.map(a=>(
-          <Card key={a.id} item={a}/>
-        ))}
+        <h2 className="text-xl font-bold text-green-700 mb-3">{t("acceptedConsultations")}</h2>
+        {accepted.length === 0 && <p className="text-gray-500">{t("noAcceptedConsultations")}</p>}
+        {accepted.map(card)}
       </div>
 
       {/* REJECTED */}
       <div>
-        <h2 className="text-xl font-bold text-red-700 mb-3">
-          Rejected Consultations
-        </h2>
-
-        {rejected.length === 0 && (
-          <p className="text-gray-500">No rejected consultations</p>
-        )}
-
-        {rejected.map(r=>(
-          <Card key={r.id} item={r}/>
-        ))}
+        <h2 className="text-xl font-bold text-red-700 mb-3">{t("rejectedConsultations")}</h2>
+        {rejected.length === 0 && <p className="text-gray-500">{t("noRejectedConsultations")}</p>}
+        {rejected.map(card)}
       </div>
 
+      {finishing && (
+        <ConfirmDialog
+          title={t("markCompleted")}
+          text={t("markCompletedText")}
+          confirmLabel={t("markCompleted")}
+          onConfirm={async () => {
+            await completeConsultation(finishing.booking_id);
+            await reload();
+          }}
+          onClose={() => setFinishing(null)}
+        />
+      )}
     </div>
   );
 };

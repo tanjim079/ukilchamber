@@ -1,27 +1,24 @@
-import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
+import { Navigate, useLocation } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
+import { homeFor } from "../../utils/accountRoutes";
+import AccountProblem from "./AccountProblem";
+import PageSpinner from "../common/PageSpinner";
 
-const ProtectedRoute = ({ children, allowedRoles = [] }) => {
-  const { user, loading, isAuthenticated } = useAuth();
+// Decides what to show; the database decides what may be read or changed.
+// roles: who may see the page (everyone signed in when left out)
+// profileOptional: also accounts that have no role yet
+// approved: only lawyers whose profile was approved
+const ProtectedRoute = ({ children, roles, approved = false, profileOptional = false, loginPath = "/client-login" }) => {
+  const { isAuthenticated, loading, role, account, accountState } = useAuth();
   const location = useLocation();
+  const here = location.pathname + location.search;
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    // Redirect to login page with return url
-    return <Navigate to="/login" state={{ from: location }} replace />;
-  }
-
-  if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
-    // Redirect to home page if user's role is not allowed
-    return <Navigate to="/" replace />;
-  }
+  if (loading) return <PageSpinner />;
+  if (!isAuthenticated) return <Navigate to={loginPath} replace state={{ from: here }} />;
+  if (accountState !== "ready") return <AccountProblem />;
+  if (!role && !profileOptional) return <Navigate to="/complete-profile" replace state={{ from: here }} />;
+  if (roles && !roles.includes(role)) return <Navigate to={homeFor(role)} replace />;
+  if (approved && account.status !== "approved") return <Navigate to="/dashboard" replace />;
 
   return children;
 };

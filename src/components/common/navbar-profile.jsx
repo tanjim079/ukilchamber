@@ -1,50 +1,11 @@
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { Link } from "react-router-dom"
-import { supabase } from "../../services/supabaseClient"
+import { useTranslation } from "../../hooks/useTranslation"
 
-export const ProfileButton = ({ user, logout }) => {
+export const ProfileButton = ({ user, link, logout }) => {
 
 const [open,setOpen] = useState(false)
-const [role,setRole] = useState(null)
-
-useEffect(()=>{
-
-async function detectRole(){
-
-if(!user) return
-
-const userId = user.id
-
-const { data:client } = await supabase
-.from("clients")
-.select("id")
-.eq("id",userId)
-.maybeSingle()
-
-if(client){
-setRole("client")
-return
-}
-
-const { data:lawyer } = await supabase
-.from("lawyers")
-.select("id")
-.eq("id",userId)
-.maybeSingle()
-
-if(lawyer){
-setRole("lawyer")
-}
-
-}
-
-detectRole()
-
-},[user])
-
-
-const profileLink = role === "lawyer" ? "/dashboard" : "/profile"
-
+const { t } = useTranslation()
 
 return (
 
@@ -52,6 +13,8 @@ return (
 
 <button
 onClick={()=>setOpen(!open)}
+aria-label={t("accountMenu")}
+aria-expanded={open}
 className="flex items-center justify-center w-9 h-9 rounded-full bg-blue-600 text-white font-bold"
 >
 
@@ -71,14 +34,14 @@ className="flex items-center justify-center w-9 h-9 rounded-full bg-blue-600 tex
 </div>
 
 
-<Link
-to={profileLink}
+{link && <Link
+to={link.path}
 className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
 >
 
-Profile
+{link.name}
 
-</Link>
+</Link>}
 
 
 <button
@@ -86,7 +49,7 @@ onClick={logout}
 className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100"
 >
 
-Logout
+{t("logout")}
 
 </button>
 

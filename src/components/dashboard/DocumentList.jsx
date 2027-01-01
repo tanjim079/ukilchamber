@@ -1,6 +1,7 @@
 import { useEffect,useState } from "react"
 import { supabase } from "../../services/supabaseClient"
 import { useTranslation } from "../../hooks/useTranslation"
+import { openDocument } from "../../services/documentService"
 import StatusMessage from "../common/StatusMessage"
 
 const DocumentList = () => {
@@ -8,6 +9,7 @@ const DocumentList = () => {
   const { t } = useTranslation()
   const [loadError, setLoadError] = useState(false)
 
+const [openError,setOpenError] = useState(false)
 const [documents,setDocuments] = useState([])
 
 useEffect(()=>{
@@ -39,6 +41,19 @@ setDocuments(data || [])
 
 }
 
+async function download(doc){
+
+setOpenError(false)
+
+try{
+await openDocument(doc,doc.file_name)
+}catch(err){
+console.error(err)
+setOpenError(true)
+}
+
+}
+
 if(loadError)
 return <StatusMessage onRetry={loadDocuments}>{t("loadFailed")}</StatusMessage>
 
@@ -49,6 +64,8 @@ return(
 <h2 className="text-xl font-semibold mb-4">
 Client Documents
 </h2>
+
+{openError && <StatusMessage className="mb-4">{t("documentNotOpened")}</StatusMessage>}
 
 <table className="w-full border">
 
@@ -85,13 +102,13 @@ Client Documents
 
 <td className="p-2 border">
 
-<a
-href={doc.file_url}
-target="_blank"
+<button
+type="button"
+onClick={()=>download(doc)}
 className="inline-block py-2 text-blue-600 underline"
 >
 Download
-</a>
+</button>
 
 </td>
 

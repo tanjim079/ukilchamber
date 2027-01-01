@@ -29,41 +29,23 @@ const DashboardStats = () => {
 
     if (!user) return;
 
-    // BOOKINGS
-    const { data: bookings, error } = await supabase
-      .from("bookings")
-      .select("*")
-      .eq("lawyer_id", user.id);
+    // Counts only what is stored; a failed request must not look like zero.
+    const [{ data: bookings, error }, { data: docs, error: docsError }] = await Promise.all([
+      supabase.from("bookings").select("status,client_id").eq("lawyer_id", user.id),
+      supabase.from("documents").select("id").eq("lawyer_id", user.id),
+    ]);
 
-    // Zeroes after a failed request would be wrong.
-    if (error) {
-      console.error(error);
+    if (error || docsError) {
+      console.error(error || docsError);
       setLoadError(true);
       return;
     }
 
-    // PENDING
-    const { data: pending } = await supabase
-      .from("bookings")
-      .select("*")
-      .eq("lawyer_id", user.id)
-      .eq("status","pending");
-
-    // UNIQUE CLIENTS
-    let uniqueClients = new Set();
-    bookings?.forEach(b => uniqueClients.add(b.client_id));
-
-    // DOCUMENTS (if exists)
-    const { data: docs } = await supabase
-      .from("documents")
-      .select("*")
-      .eq("lawyer_id", user.id);
-
     setStats({
-      totalConsultations: bookings?.length || 0,
-      pendingConsultations: pending?.length || 0,
-      totalClients: uniqueClients.size || 0,
-      totalDocuments: docs?.length || 0,
+      totalConsultations: bookings.length,
+      pendingConsultations: bookings.filter((b) => b.status === "pending").length,
+      totalClients: new Set(bookings.map((b) => b.client_id)).size,
+      totalDocuments: docs.length,
     });
   };
 

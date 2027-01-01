@@ -1,8 +1,8 @@
-import { StarIcon, ChatBubbleLeftRightIcon, CalendarIcon } from '@heroicons/react/24/solid';
+import { StarIcon, CalendarIcon } from '@heroicons/react/24/solid';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '../../hooks/useTranslation';
 
-const LawyerCard = ({ lawyer, onMessage }) => {
+const LawyerCard = ({ lawyer }) => {
 
   const { t } = useTranslation();
 
@@ -75,14 +75,12 @@ const LawyerCard = ({ lawyer, onMessage }) => {
           View Profile
         </Link>
 
-        <button
-          type="button"
-          onClick={onMessage}
-          aria-label={`Message ${name}`}
-          className="px-4 py-2 border rounded-md flex items-center justify-center"
+        <Link
+          to={`/lawyers/${id}/book`}
+          className="flex-1 px-4 py-2 text-center border border-blue-600 text-blue-600 rounded-md hover:bg-blue-50"
         >
-          <ChatBubbleLeftRightIcon className="h-5 w-5 text-gray-600" />
-        </button>
+          {t("bookConsultation")}
+        </Link>
       </div>
 
     </div>

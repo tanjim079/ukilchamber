@@ -88,7 +88,7 @@ describe('lawyer pages', () => {
 
   it('creates no lawyer row after a failed read', async () => {
     await signIn('lawyer');
-    await api.set({ fail: { 'GET /rest/v1/lawyers': 500 } });
+    await api.set({ fail: { 'POST /rest/v1/rpc/my_lawyer_profile': 500 } });
     await api.log();
     await show('/lawyer/edit-profile');
     await screen.findByRole('alert');
@@ -98,15 +98,15 @@ describe('lawyer pages', () => {
   it('reports a booking that could not be accepted', async () => {
     await signIn('lawyer');
     await show('/lawyer/bookings');
-    await api.set({ fail: { 'PATCH /rest/v1/bookings': 500 } });
-    await userEvent.click(await screen.findByText('Accept'));
+    await api.set({ fail: { 'POST /rest/v1/rpc/answer_booking': 500 } });
+    await userEvent.click(await screen.findByText('গ্রহণ করুন'));
     expect((await screen.findByRole('alert')).textContent).toMatch(/বুকিংয়ের অবস্থা বদলানো যায়নি/);
-    expect(screen.getByText('Accept').disabled).toBe(false);
+    await waitFor(() => expect(screen.getByText('গ্রহণ করুন').disabled).toBe(false));
   });
 
   it('never shows zero earnings after a failed request', async () => {
     await signIn('lawyer');
-    await api.set({ fail: { 'GET /rest/v1/bookings': 500 } });
+    await api.set({ fail: { 'POST /rest/v1/rpc/my_consultations': 500 } });
     await show('/payments');
     await screen.findByRole('alert');
     expect(screen.queryByText(/Total Earnings/)).toBeNull();

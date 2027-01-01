@@ -1,18 +1,16 @@
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { useLanguage } from "../../contexts/LanguageContext"
 import { useTranslation } from "../../hooks/useTranslation"
 import { ProfileButton } from "./navbar-profile"
 import { useAuth } from "../../contexts/AuthContext"
-import { supabase } from "../../services/supabaseClient"
 import logo from "../../../public/logo drk.png"
 
 const Navbar = () => {
 
   const [isOpen,setIsOpen] = useState(false)
-  const [role,setRole] = useState(null)
 
-  const { isAuthenticated,user,logout } = useAuth()
+  const { isAuthenticated,user,role,accountState,logout } = useAuth()
 
   const { language,changeLanguage } = useLanguage()
   const { t } = useTranslation()
@@ -28,72 +26,16 @@ const Navbar = () => {
   ]
 
 
-/* ---------------- ROLE DETECTION ---------------- */
-
-useEffect(()=>{
-
-async function detectRole(){
-
-if(!user) return
-
-const userId = user.id
-
-// check client table
-const { data:client } = await supabase
-.from("clients")
-.select("id")
-.eq("id",userId)
-.maybeSingle()
-
-if(client){
-
-setRole("client")
-return
-
-}
-
-// check lawyer table
-const { data:lawyer } = await supabase
-.from("lawyers")
-.select("id")
-.eq("id",userId)
-.maybeSingle()
-
-if(lawyer){
-
-setRole("lawyer")
-
-}
-
-}
-
-detectRole()
-
-},[user])
-
-
-
 /* ---------------- AUTH LINKS ---------------- */
 
 const getAuthLinks = () => {
 
-if(!isAuthenticated || !role) return []
+if(role === "lawyer") return [{ name:t("dashboard"),path:"/dashboard" }]
+if(role === "client") return [{ name:t("profile"),path:"/profile" }]
+if(role) return [{ name:t("adminPanel"),path:"/admin/dashboard" }]
 
-if(role === "lawyer"){
-
-return [
-{ name:t("dashboard"),path:"/dashboard" }
-]
-
-}
-
-if(role === "client"){
-
-return [
-{ name:t("profile"),path:"/profile" }
-]
-
-}
+// Signed in, but the sign-up was never finished
+if(isAuthenticated && accountState === "ready") return [{ name:t("completeProfileTitle"),path:"/complete-profile" }]
 
 return []
 
@@ -187,7 +129,7 @@ isActive(link.path)
 </Link>
 ))}
 
-<ProfileButton user={user} logout={logout} />
+<ProfileButton user={user} link={getAuthLinks()[0]} logout={logout} />
 
 </>
 

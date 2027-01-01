@@ -79,7 +79,7 @@ it('books once for a double click', async () => {
   await signIn('client');
   await show(page());
   await pick('2027-02-11', '10:00 AM');
-  await api.set({ delay: { 'POST /rest/v1/bookings': 200 } });
+  await api.set({ delay: { 'POST /rest/v1/rpc/create_booking': 200 } });
   await userEvent.dblClick(screen.getByText('Pay Later'));
   expect((await screen.findByRole('status')).textContent).toMatch(/অনুরোধ পাঠানো হয়েছে/);
   expect(await bookings('2027-02-11')).toHaveLength(1);
@@ -90,7 +90,7 @@ it('does not treat an unknown answer as a free slot', async () => {
   await signIn('client');
   await show(page());
   await pick('2027-02-12', '9:00 AM');
-  await api.set({ fail: { 'GET /rest/v1/bookings': 500 } });
+  await api.set({ fail: { 'POST /rest/v1/rpc/create_booking': 500, 'POST /rest/v1/rpc/occupied_slots': 500 } });
   await click('Pay Later');
   expect((await screen.findByRole('alert')).textContent).toMatch(/বুকিং হয়নি/);
   await pickDate('2027-02-13');
@@ -126,7 +126,7 @@ it('keeps the chosen slot while a guest logs in', async () => {
 it('shows the slots of the date chosen last, not of the slowest answer', async () => {
   await signIn('client');
   await show(page());
-  await api.set({ delay: { 'GET /rest/v1/bookings': 400 } });
+  await api.set({ delay: { 'POST /rest/v1/rpc/occupied_slots': 400 } });
   await pickDate('2027-02-01'); // 9:00 AM is taken on this date
   await new Promise((done) => setTimeout(done, 100));
   await api.set({});

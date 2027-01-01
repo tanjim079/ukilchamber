@@ -23,14 +23,14 @@ const FAQPage = () => {
             id: 2,
             question: 'What information should I provide during booking?',
             answer:
-                'You only need to choose a date and time. Please keep your name and phone number up to date in your profile, because the lawyer sees them with your booking. You can describe your legal issue in the chat.',
+                'You only need to choose a date and time. Please keep your name up to date in your profile, because the lawyer sees it with your booking. Your email address, phone number and location stay private. You can describe your legal issue in the chat.',
             category: 'booking',
         },
         {
             id: 3,
             question: 'How does the messaging system work with lawyers?',
             answer:
-                'Open a lawyer’s profile and click "Message Lawyer". Your conversations are listed under "My Messages" in your profile.',
+                'Each booking has its own chat. It opens when the lawyer has accepted the booking and your payment is verified, and stays open until 7 days after the consultation is completed. You find your chats under "My Messages" in your profile.',
             category: 'communication',
         },
         {

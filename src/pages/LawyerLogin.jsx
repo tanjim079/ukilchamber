@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import StatusMessage from '../components/common/StatusMessage';
+import { loginProblem } from '../utils/accountRules';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../hooks/useTranslation';
 import { AiOutlineHome } from 'react-icons/ai';
@@ -15,7 +17,7 @@ export default function LawyerLogin() {
   const [error,setError] = useState('');
   const [loading,setLoading] = useState(false);
 
-  const { login } = useAuth();
+  const { login, sessionEnded } = useAuth();
   const navigate = useNavigate();
   const returnTo = useLocation().state?.from;
 
@@ -28,12 +30,12 @@ export default function LawyerLogin() {
       setError("");
       setLoading(true);
 
-      await login(email, password, "lawyer", returnTo);
+      await login(email, password);
 
     } catch (err) {
 
-      console.log(err);
-      setError("Login failed");
+      console.error(err);
+      setError(loginProblem(err));
 
     } finally {
 
@@ -54,6 +56,7 @@ export default function LawyerLogin() {
     catch(err){
 
       console.error(err);
+      setError("googleFailed");
 
     }
 
@@ -107,15 +110,8 @@ className="flex items-center gap-2 text-blue-600 hover:text-blue-500 font-medium
 
 {/* ERROR */}
 
-{error && (
-
-<div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg">
-
-{error}
-
-</div>
-
-)}
+{error && <StatusMessage>{t(error)}</StatusMessage>}
+            {!error && sessionEnded && <StatusMessage type="info">{t("sessionEnded")}</StatusMessage>}
 
 
 {/* FORM */}
@@ -147,6 +143,12 @@ onChange={(e)=>setPassword(e.target.value)}
 />
 
 </div>
+
+<Link to="/forgot-password" className="inline-block text-sm font-medium text-blue-600 hover:text-blue-500">
+
+{t('forgotPassword')}
+
+</Link>
 
 
 <button
@@ -197,7 +199,7 @@ src="https://www.svgrepo.com/show/475656/google-color.svg"
 className="w-5 h-5"
 />
 
-Continue with Google
+{t("continueWithGoogle")}
 
 </button>
 
