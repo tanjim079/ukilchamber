@@ -1,5 +1,7 @@
 import { useState } from "react";
-import ConsultationList from "../components/dashboard/ConsultationList";
+import { useQuery } from "@tanstack/react-query";
+import BookingList from "../components/booking/BookingList";
+import NotificationBell from "../components/notifications/NotificationBell";
 import DocumentList from "../components/dashboard/DocumentList";
 import ClientList from "../components/dashboard/ClientList";
 import DashboardStats from "../components/dashboard/DashboardStats";
@@ -25,28 +27,39 @@ import { Link, useLocation } from "react-router-dom";
 import { AiOutlineHome } from "react-icons/ai";
 import { useTranslation } from "../hooks/useTranslation";
 import { useAuth } from "../contexts/AuthContext";
+import { getBookingCounts } from "../services/bookingService";
 import logo from '../../public/logo drk.png';
 
 const Dashboard = () => {
 
   const { t } = useTranslation();
-  const { account, logout } = useAuth();
+  const { user, account, logout } = useAuth();
   const location = useLocation();
 
   const [activeView,setActiveView] = useState(location.state?.view || "overview");
   const [isMenuOpen,setIsMenuOpen] = useState(false);
 
+  // A lawyer who waits for a new review keeps the consultations from before.
+  const counts = useQuery({
+    queryKey: ["bookings", user.id, "counts"],
+    queryFn: getBookingCounts,
+    enabled: account.status === "pending",
+    staleTime: 0,
+    retry: false,
+    networkMode: "always",
+  });
+  const hasBookings = account.status === "pending" && counts.data?.all > 0;
+
   /* ---------------- NAVIGATION ---------------- */
 
   const navigationItems = [
-    { view:"overview", label:"Overview", icon:Briefcase },
-    { view:"consultations", label:"Consultations", icon:Calendar },
-    { view:"documents", label:"Documents", icon:FileText },
-    { view:"clients", label:"Clients", icon:Users },
-    { view:"messages", label:"Messages", icon:MessageCircle },
+    { view:"overview", label:t("overview"), icon:Briefcase },
+    { view:"consultations", label:t("consultations"), icon:Calendar },
+    { view:"documents", label:t("documents"), icon:FileText },
+    { view:"clients", label:t("clients"), icon:Users },
+    { view:"messages", label:t("messages"), icon:MessageCircle },
 
-    // ✅🔥 THIS IS YOUR MISSING PART
-    { view:"payments", label:"Payments", icon:DollarSign }
+    { view:"payments", label:t("payments"), icon:DollarSign }
   ];
 
   /* ---------------- CONTENT SWITCH ---------------- */
@@ -59,7 +72,7 @@ const Dashboard = () => {
         return <DashboardStats />
 
       case "consultations":
-        return <ConsultationList />
+        return <BookingList side="Lawyer" />
 
       case "documents":
         return <DocumentList />
@@ -96,9 +109,12 @@ const Dashboard = () => {
 </button>
 </Link>
 
+<div className="flex items-center gap-3">
+<NotificationBell />
 <Link to="/">
 <img src={logo} className="h-16 md:h-24" alt="Logo"/>
 </Link>
+</div>
 
 </div>
 
@@ -111,11 +127,11 @@ const Dashboard = () => {
 <div>
 
 <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
-Lawyer Dashboard
+{t("lawyerDashboard")}
 </h1>
 
 <p className="text-gray-500 mt-1">
-{lawyerName.trim() ? `Welcome, ${lawyerName}` : "Welcome"}
+{t("welcome")}{lawyerName.trim() && `, ${lawyerName}`}
 </p>
 
 </div>
@@ -124,30 +140,30 @@ Lawyer Dashboard
 
 <div className="flex flex-wrap gap-2 sm:gap-4 w-full lg:w-auto">
 
-{account.status === "approved" && <Link to="/lawyer/bookings">
+{(account.status === "approved" || hasBookings) && <Link to="/lawyer/bookings">
 <button className="flex-1 sm:flex-none px-3 md:px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition flex items-center justify-center">
 <ClipboardList className="w-5 h-5 mr-2"/>
-Booking Requests
+{t("bookingsAndConsultations")}
 </button>
 </Link>}
 
 <Link to="/lawyer/edit-profile">
 <button className="flex-1 sm:flex-none px-3 md:px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition flex items-center justify-center">
 <User className="w-5 h-5 mr-2"/>
-Edit Profile
+{t("editProfile")}
 </button>
 </Link>
 
 <Link to="https://saas.ukilchamber.com/" target="_blank">
 <button className="flex-1 sm:flex-none px-3 md:px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition flex items-center justify-center">
 <PanelBottom className="w-5 h-5 mr-2"/>
-SAAS Panel
+{t("saasPanel")}
 </button>
 </Link>
 
 <button onClick={logout} className="flex-1 sm:flex-none px-3 md:px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition flex items-center justify-center">
 <LogOut className="w-5 h-5 mr-2"/>
-Logout
+{t("logout")}
 </button>
 
 </div>

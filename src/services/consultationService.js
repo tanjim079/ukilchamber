@@ -9,13 +9,3 @@ export async function getConsultations() {
   if (error) throw error;
   return data;
 }
-
-export async function answerBooking(bookingId, answer) {
-  const { error } = await supabase.rpc("answer_booking", { p_booking_id: bookingId, p_answer: answer });
-  if (error) throw error;
-}
-
-export async function completeConsultation(bookingId) {
-  const { error } = await supabase.rpc("complete_consultation", { p_booking_id: bookingId });
-  if (error) throw error;
-}

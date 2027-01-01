@@ -5,16 +5,23 @@ import { useAuth } from '../contexts/AuthContext'
 import { SPECIALIZATIONS } from '../utils/accountRules'
 import { useTranslation } from '../hooks/useTranslation'
 import StatusMessage from '../components/common/StatusMessage'
+import WeeklyHours from '../components/booking/WeeklyHours'
+import DaysOff from '../components/booking/DaysOff'
+import SlotPicker from '../components/booking/SlotPicker'
+import { useQueryClient } from '@tanstack/react-query'
+import { getBookings } from '../services/bookingService'
+import { hoursProblem, outsideHours } from '../utils/availability'
 
 const EditLawyerProfile = () => {
 
 const { t } = useTranslation()
-const { refreshAccount } = useAuth()
+const { user:me, refreshAccount } = useAuth()
+const queryClient = useQueryClient()
 
 const [loading,setLoading] = useState(false)
 // loading, ready or failed
 const [profileState,setProfileState] = useState('loading')
-// saved or failed
+// saved, or the translation key of what went wrong
 const [saveResult,setSaveResult] = useState(null)
 
 const [firstName,setFirstName] = useState('')
@@ -28,30 +35,10 @@ const [fee,setFee] = useState('')
 const [about,setAbout] = useState('')
 const [expertise,setExpertise] = useState('')
 const [availability,setAvailability] = useState({})
-
-const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
-
-const timeSlots = [
-'9:00 AM',
-'10:00 AM',
-'11:00 AM',
-'12:00 PM',
-'1:00 PM',
-'2:00 PM',
-'3:00 PM',
-'4:00 PM'
-]
-
-const defaultAvailability = {
-Sunday:[],
-Monday:[],
-Tuesday:[],
-Wednesday:[],
-Thursday:[],
-Friday:[],
-Saturday:[]
-}
-
+const [minutes,setMinutes] = useState('') // empty: no fixed length
+const [saved,setSaved] = useState(null) // the hours clients see now
+const [outside,setOutside] = useState([])
+const [preview,setPreview] = useState({ date:'', time:'' })
 
 /* ================= FETCH PROFILE ================= */
 
@@ -97,37 +84,10 @@ setYearsExp(data.experience || '')
 setFee(data.consultation_fee || '')
 setAbout(data.about || '')
 setExpertise(data.expertise ? data.expertise.join(', ') : '')
-setAvailability(data.availability || defaultAvailability)
+setAvailability(data.availability || {})
+setSaved(data.availability || {})
+setMinutes(data.consultation_minutes ?? '')
 setProfileState('ready')
-
-}
-
-
-/* ================= TOGGLE SLOT ================= */
-
-const toggleSlot = (day,time)=>{
-
-setAvailability(prev=>{
-
-const daySlots = prev[day] || []
-
-if(daySlots.includes(time)){
-
-return {
-...prev,
-[day]:daySlots.filter(t=>t!==time)
-}
-
-}else{
-
-return {
-...prev,
-[day]:[...daySlots,time]
-}
-
-}
-
-})
 
 }
 
@@ -136,14 +96,22 @@ return {
 
 const handleSave = async ()=>{
 
-setLoading(true)
 setSaveResult(null)
+setOutside([])
+
+const problem = hoursProblem(availability, minutes)
+if(problem){
+setSaveResult(problem)
+return
+}
+
+setLoading(true)
 
 const { data:userData } = await supabase.auth.getUser()
 const user = userData?.user
 
 if(!user){
-setSaveResult('failed')
+setSaveResult('saveFailed')
 setLoading(false)
 return
 }
@@ -167,7 +135,8 @@ experience:String(yearsExp).trim(), // empty stays empty: 0 years would be made 
 consultation_fee:Number(fee) > 0 ? Number(fee) : null, // no fee yet is not a fee of 0
 about:about,
 expertise:expertiseArray,
-availability:availability
+availability:availability,
+consultation_minutes:minutes === '' ? null : Number(minutes)
 
 })
 .eq("id",user.id)
@@ -179,13 +148,23 @@ setLoading(false)
 if(error || data.length === 0){
 
 console.error(error)
-setSaveResult('failed')
+setSaveResult({ slots_overlap:'slotsOverlap', slots_unreadable:'slotsUnreadable' }[error?.message] || 'saveFailed')
 
 }else{
 
 setSaveResult('saved')
 // A changed name or bar number may need a new review.
 refreshAccount()
+setSaved(availability)
+queryClient.invalidateQueries({ queryKey:['slots', me.id] })
+
+// Bookings outside the new hours stay. Say which, so that nobody is surprised.
+try{
+const lists = await Promise.all(['pending','awaiting_payment','upcoming'].map(view=>getBookings({ view, size:100 })))
+setOutside(outsideHours(lists.flatMap(l=>l.rows), availability))
+}catch(err){
+console.error(err) // only a hint
+}
 
 }
 
@@ -204,19 +183,19 @@ return (
 <div className="flex justify-between mb-6">
 
 <h1 className="text-2xl font-bold">
-Edit Lawyer Profile
+{t('editLawyerProfile')}
 </h1>
 
 <Link to="/dashboard">
 <button className="px-4 py-2 bg-gray-600 text-white rounded">
-Back Dashboard
+{t('backToDashboard')}
 </button>
 </Link>
 
 </div>
 
 
-{profileState === 'loading' && <p className="text-gray-500">Loading profile...</p>}
+{profileState === 'loading' && <p className="text-gray-500">{t('loadingText')}</p>}
 
 {profileState === 'failed' && (
 <StatusMessage onRetry={fetchProfile}>{t('loadFailed')}</StatusMessage>
@@ -228,14 +207,14 @@ Back Dashboard
 {/* BASIC INFORMATION */}
 
 <h2 className="text-xl font-semibold mb-4">
-Basic Information
+{t('basicInformation')}
 </h2>
 
 
 <div className="grid md:grid-cols-2 gap-4 mb-6">
 
 <div>
-<label className="font-semibold">First Name</label>
+<label className="font-semibold">{t('firstName')}</label>
 <input
 value={firstName}
 onChange={(e)=>setFirstName(e.target.value)}
@@ -244,7 +223,7 @@ className="w-full border p-2 rounded mt-2"
 </div>
 
 <div>
-<label className="font-semibold">Last Name</label>
+<label className="font-semibold">{t('lastName')}</label>
 <input
 value={lastName}
 onChange={(e)=>setLastName(e.target.value)}
@@ -258,7 +237,7 @@ className="w-full border p-2 rounded mt-2"
 <div className="grid md:grid-cols-2 gap-4 mb-6">
 
 <div>
-<label className="font-semibold">Phone Number</label>
+<label className="font-semibold">{t('phoneNumber')}</label>
 <input
 value={phone}
 onChange={(e)=>setPhone(e.target.value)}
@@ -267,7 +246,7 @@ className="w-full border p-2 rounded mt-2"
 </div>
 
 <div>
-<label className="font-semibold">Bar Number</label>
+<label className="font-semibold">{t('barNumber')}</label>
 <input
 value={barNumber}
 onChange={(e)=>setBarNumber(e.target.value)}
@@ -298,7 +277,7 @@ className="w-full border p-2 rounded mt-2"
 
 <div>
 
-<label className="font-semibold">Years of Experience</label>
+<label className="font-semibold">{t('experienceYears')}</label>
 
 <input
 type="number"
@@ -318,7 +297,7 @@ className="w-full border p-2 rounded mt-2"
 <div className="mb-6">
 
 <label className="font-semibold">
-Consultation Fee (BDT)
+{t('consultationFee')} (BDT)
 </label>
 
 <input
@@ -337,7 +316,7 @@ className="w-full border p-2 rounded mt-2"
 <div className="mb-6">
 
 <label className="font-semibold">
-About
+{t('about')}
 </label>
 
 <textarea
@@ -355,7 +334,7 @@ className="w-full border p-2 rounded mt-2 h-28"
 <div className="mb-6">
 
 <label className="font-semibold">
-Expertise (comma separated)
+{t('expertiseList')}
 </label>
 
 <input
@@ -372,52 +351,37 @@ className="w-full border p-2 rounded mt-2"
 
 <div className="mb-6">
 
-<label className="font-semibold text-lg">
-Availability (9AM–4PM)
-</label>
+<h2 className="font-semibold text-lg">{t('availability')}</h2>
+<p className="text-sm text-gray-600 mb-3">{t('availabilityHelp')}</p>
 
-{days.map(day=>(
+<label htmlFor="consultation-minutes" className="font-semibold">{t('consultationLength')}</label>
+<input
+id="consultation-minutes"
+type="number"
+min="5"
+max="720"
+value={minutes}
+onChange={(e)=>setMinutes(e.target.value)}
+className="w-full border p-2 rounded mt-2"
+/>
+<p className="text-sm text-gray-600 mt-1">{t('consultationLengthHelp')}</p>
 
-<div key={day} className="mt-4">
-
-<h3 className="font-bold mb-2">{day}</h3>
-
-<div className="flex flex-wrap gap-2">
-
-{timeSlots.map(time=>{
-
-const active = availability[day]?.includes(time)
-
-return (
-
-<button
-key={time}
-type="button"
-onClick={()=>toggleSlot(day,time)}
-className={`px-3 py-1 rounded border
-${active ? 'bg-green-600 text-white':'bg-gray-200'}`}
->
-
-{time}
-
-</button>
-
-)
-
-})}
-
-</div>
-
-</div>
-
-))}
+<WeeklyHours availability={availability} onChange={setAvailability} />
 
 </div>
 
 
 
-{saveResult === 'failed' && <StatusMessage className="mb-4">{t('saveFailed')}</StatusMessage>}
+{saveResult && saveResult !== 'saved' && <StatusMessage className="mb-4">{t(saveResult)}</StatusMessage>}
 {saveResult === 'saved' && <StatusMessage type="success" className="mb-4">{t('profileSaved')}</StatusMessage>}
+{outside.length > 0 && (
+<StatusMessage type="info" className="mb-4">
+{t('affectedWeekly')}
+<ul className="list-disc pl-5 mt-1">
+{outside.map(b=><li key={b.booking_id}>{b.booking_date}, {b.booking_time} · {b.ref}</li>)}
+</ul>
+</StatusMessage>
+)}
 
 <button
 onClick={handleSave}
@@ -425,9 +389,17 @@ disabled={loading}
 className="w-full bg-blue-600 text-white py-3 rounded-lg text-lg hover:bg-blue-700"
 >
 
-{loading ? "Saving..." : "Save Profile"}
+{loading ? t('saving') : t('saveProfile')}
 
 </button>
+
+<DaysOff />
+
+<section aria-labelledby="preview-day" className="mt-10 border-t pt-6">
+<h2 id="preview-day" className="font-semibold text-lg">{t('previewDay')}</h2>
+<p className="text-sm text-gray-600 mb-4">{t('previewHelp')}</p>
+<SlotPicker id="preview-date" lawyerId={me.id} availability={saved} value={preview} onChange={setPreview} preview />
+</section>
 
 </>
 )}
