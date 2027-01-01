@@ -803,7 +803,7 @@ export const translations = {
     chatPausedNotice: "আইনজীবীর প্রোফাইল এখন সক্রিয় নয়, তাই চ্যাটটি স্থগিত আছে।",
     chatHistoryNotice: "এটি আগের কথোপকথন। নতুন চ্যাটের জন্য পরামর্শ বুক করুন।",
     chatClosedNotice: "এখন এই চ্যাটে লেখা যাবে না।",
-    chatNotWritable: "কিছু পাঠানো হয়নি: এই চ্যাটে আর লেখা যাবে না।",
+    chatNotWritable: "কিছু পাঠানো হয়নি: এই চ্যাটে এখন লেখা যাবে না।",
     documentNotOpened: "ডকুমেন্টটি খোলা যায়নি। আবার চেষ্টা করুন।",
     documentWrongType: "PDF, JPG, PNG বা Word ফাইল দিন।",
     documentTooBig: "ফাইলটি ১০ MB-এর চেয়ে বড়।",
