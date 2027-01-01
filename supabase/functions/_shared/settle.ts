@@ -2,7 +2,7 @@
 // daily job and an admin alike: ask the gateway, then let the database decide.
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
-import { type Gateway, GatewayError } from "./gateway.ts";
+import { type Facts, type Gateway, GatewayError } from "./gateway.ts";
 import type { Log } from "./log.ts";
 
 export type Claim = "success" | "failed" | "cancelled" | null;
@@ -14,36 +14,52 @@ export const claimOf = (status: unknown): Claim => {
   return s === "VALID" || s === "VALIDATED" ? "success" : s === "FAILED" ? "failed" : s === "CANCELLED" ? "cancelled" : null;
 };
 
+const MOST = 5; // payments of one visit that are confirmed in one go; the rest follows at the next check
+
 export async function settle({ config, db, gateway, log, requestId }: Deps, { tranId, valId, claimed = null, source, again = false }: { tranId: string; valId?: string; claimed?: Claim; source: string; again?: boolean }) {
   const shop = { p_environment: config.mode, p_store_ref: config.storeRef };
   const attempt = await db.rpc("payment_attempt", { p_tran_id: tranId });
+  const known: string[] = attempt?.val_ids || [];
   const done = (result: string) => { log("payment_checked", { tran_id: tranId, source, result }); return { result, bookingId: attempt?.booking_id as string | undefined }; };
+  const record = (facts: Facts): Promise<string> => db.rpc("settle_payment", { p_tran_id: tranId, ...shop, p_source: source, p_claimed: claimed, p_facts: facts, p_request_id: requestId });
+  const unclear = (code: string) => {
+    log("gateway_unclear", { tran_id: tranId, source, code });
+    return attempt ? db.rpc("payment_unclear", { p_tran_id: tranId, p_source: source, p_claimed: claimed, p_code: code, p_request_id: requestId }) : null;
+  };
 
   if (attempt && (attempt.environment !== config.mode || attempt.store_ref !== config.storeRef)) return done("other_environment");
-  // A repeated message about finished business costs no question to the gateway.
-  if (attempt?.outcome && !again) return done(attempt.outcome === "applied" ? "duplicate" : attempt.outcome);
+  // A repeated message about a payment we have costs no question to the gateway. A validation id
+  // we have never seen may be another payment on the same visit, so that one is asked about.
+  const settled = attempt?.outcome && (attempt.outcome === "applied" ? "duplicate" : attempt.outcome);
+  if (settled && !again && (!valId || known.includes(valId))) return done(settled);
   // Not ours, and nothing to ask about
   if (!attempt && (!valId || !(await db.rpc("allow_request", { p_key: "unknown payment", p_max: 100 })))) return done("unknown");
 
+  const results: string[] = [];
   try {
-    let facts = valId ? await gateway.validate(valId) : null;
+    const named = valId && !known.includes(valId) ? await gateway.validate(valId) : null;
     // A validation id of another transaction proves nothing about this one.
-    if (!facts || facts.tran_id !== tranId) {
-      if (!attempt) return done("unknown");
-      const found = await gateway.query(tranId);
-      facts = found;
-      if (found.status === "success") {
-        if (found.several) log("several_payments_in_one_session", { tran_id: tranId });
-        const confirmed = found.val_id ? await gateway.validate(found.val_id) : null;
-        if (confirmed?.status !== "success") throw new GatewayError("not_confirmed", true);
-        facts = confirmed;
-      }
+    if (named?.tran_id === tranId) return done(await record(named));
+    if (!attempt) return done("unknown");
+    if (settled && !again) return done(settled);
+
+    const found = await gateway.query(tranId), { paid = [], ...facts } = found;
+    const fresh = paid.filter((f) => !f.val_id || !known.includes(f.val_id));
+    if (!fresh.length) { // nothing new; the database still notices if the references no longer match
+      for (const f of paid.length ? paid.slice(0, MOST) : [facts]) results.push(await record(f));
+      return done(results[0]);
     }
-    return done(await db.rpc("settle_payment", { p_tran_id: tranId, ...shop, p_source: source, p_claimed: claimed, p_facts: facts, p_request_id: requestId }));
+    let open = fresh.length > MOST ? "more_payments" : "";
+    for (const f of fresh.slice(0, MOST)) {
+      const confirmed = f.val_id ? await gateway.validate(f.val_id) : null;
+      if (confirmed?.status === "success") results.push(await record(confirmed));
+      else open = "not_confirmed";
+    }
+    if (open) throw new GatewayError(open, true); // what was confirmed is stored; the rest is asked about again
   } catch (err) {
     if (!(err instanceof GatewayError)) throw err; // the database: the sender must try again
-    log("gateway_unclear", { tran_id: tranId, source, code: err.code });
-    if (attempt) await db.rpc("payment_unclear", { p_tran_id: tranId, p_source: source, p_claimed: claimed, p_code: err.code, p_request_id: requestId });
-    return done("unclear");
+    await unclear(err.code);
+    if (!results.length) return done("unclear");
   }
+  return done(results.includes("applied") ? "applied" : results[0]);
 }

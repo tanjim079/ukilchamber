@@ -21,7 +21,11 @@ export const handler = serve("payment-success", async (req, deps) => {
     const form = new URLSearchParams(await readBody(req)), tranId = form.get("tran_id"), valId = form.get("val_id");
     if (!isReference(tranId)) return back("error");
     if (!(await db.rpc("allow_request", { p_key: `return ${tranId}`, p_max: 30 }))) return back("pending");
-    const { result, bookingId } = await settle(deps, { tranId, valId: isReference(valId) ? valId : undefined, claimed: claimOf(form.get("status")), source: "return" });
+    const claimed = claimOf(form.get("status"));
+    const { result, bookingId } = await settle(deps, { tranId, valId: isReference(valId) ? valId : undefined, claimed, source: "return" });
+    // Where the person comes from, not what became of the money: the booking keeps saying that the
+    // result is open until the gateway itself has one.
+    if (result === "pending" && (claimed === "failed" || claimed === "cancelled")) return back(claimed, bookingId);
     return back(WORD[result] || "error", bookingId);
   } catch (err) { // the person gets a page in any case; the notification and the daily job ask again
     log("return_failed", { code: (err as { code?: string }).code || "server_error" });

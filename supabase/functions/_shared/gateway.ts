@@ -17,14 +17,22 @@ export type Customer = { name: string; email: string; phone: string; address: st
 export type Gateway = {
   openSession: (p: { tran_id: string; amount: string; currency: string; ref: string; customer: Customer }) => Promise<{ url: string; sessionKey: string }>;
   validate: (valId: string) => Promise<Facts | null>;
-  query: (tranId: string) => Promise<Facts & { several?: boolean }>;
-  refund: (p: { bank_tran_id: string; amount: string; refund_trans_id: string; remarks: string }) => Promise<{ result: "processing" | "failed"; ref?: string; code: string }>;
-  refundStatus: (ref: string) => Promise<{ result: "refunded" | "processing" | "failed"; code: string }>;
+  // paid: every successful payment of this visit, not only the first
+  query: (tranId: string) => Promise<Facts & { paid?: Facts[] }>;
+  refund: (p: RefundOrder & { remarks: string }) => Promise<{ result: "processing" | "failed"; ref?: string; code: string }>;
+  refundStatus: (ref: string, of: RefundOrder) => Promise<{ result: "refunded" | "processing" | "review"; code: string; facts: RefundFacts }>;
 };
+// What we know about a refund from our own records. Every answer is held against it.
+export type RefundOrder = { bank_tran_id: string; tran_id: string; refund_trans_id: string; amount: string };
+export type RefundFacts = { refund_ref_id?: string; bank_tran_id?: string; tran_id?: string };
 
 const TIMEOUT = 10_000;
 const text = (v: unknown) => (v === undefined || v === null || v === "" ? undefined : String(v));
+const REFUSED = ["INVALID_REQUEST", "FAILED", "INACTIVE"]; // the three documented words for "not accepted"
 const STATUS: Record<string, Facts["status"]> = { VALID: "success", VALIDATED: "success", FAILED: "failed", CANCELLED: "cancelled", PENDING: "pending", UNATTEMPTED: "pending", EXPIRED: "pending" };
+
+// "200.5" and "200.50" are the same amount; anything that is not an amount equals nothing.
+const cents = (v: unknown) => { const m = /^(\d{1,12})(?:\.(\d{1,2})0*)?$/.exec(String(v).trim()); return m ? `${BigInt(m[1])}.${(m[2] || "").padEnd(2, "0")}` : NaN; };
 
 export function makeGateway(config: Config, fetcher: typeof fetch): Gateway {
   const ask = async (path: string, init: RequestInit, tries: number): Promise<any> => {
@@ -61,6 +69,15 @@ export function makeGateway(config: Config, fetcher: typeof fetch): Gateway {
       val_id: text(e.val_id), bank_tran_id: text(e.bank_tran_id), risk_level: text(e.risk_level), method: text(e.card_type)?.slice(0, 60), store_amount: text(e.store_amount), paid_at: text(e.tran_date),
     };
   };
+  // For which refund an answer is. Names differ: trans_id when a refund is requested, tran_id when
+  // it is asked about. Both answers name these three fields in the documentation. Amount, currency,
+  // shop and our own refund number are not among them, so they are compared only if they are there.
+  const refundFacts = (body: any): RefundFacts => ({ refund_ref_id: text(body.refund_ref_id), bank_tran_id: text(body.bank_tran_id), tran_id: text(body.tran_id ?? body.trans_id) });
+  const otherRefund = (body: any, of: RefundOrder) => {
+    const f = refundFacts(body), differs = (given: unknown, ours: string) => text(given) !== undefined && String(given) !== ours;
+    return differs(f.bank_tran_id, of.bank_tran_id) || differs(f.tran_id, of.tran_id) || differs(body.refund_trans_id, of.refund_trans_id) || differs(body.store_id, config.storeId) ||
+      differs(body.currency, "BDT") || (text(body.refund_amount) !== undefined && cents(body.refund_amount) !== cents(of.amount));
+  };
   const pageAllowed = (value: unknown) => {
     let url;
     try { url = new URL(String(value)); } catch { return null; }
@@ -92,7 +109,9 @@ export function makeGateway(config: Config, fetcher: typeof fetch): Gateway {
       const body = await get("validationserverAPI.php", { val_id: valId });
       if (String(body.status).toUpperCase() === "INVALID_TRANSACTION") return null;
       connected(body);
-      return facts(body);
+      const found = facts(body);
+      if (found.val_id && found.val_id !== valId) throw new GatewayError("other_validation", true);
+      return found;
     },
 
     async query(tranId) {
@@ -105,26 +124,38 @@ export function makeGateway(config: Config, fetcher: typeof fetch): Gateway {
       }
       const paid = list.filter((f) => f.status === "success");
       const best = paid[0] || list.find((f) => f.status === "pending") || list[0];
-      return { ...best, several: new Set(paid.map((f) => f.bank_tran_id)).size > 1 };
+      // The same payment may be listed twice; payments differ when either reference differs.
+      return { ...best, paid: paid.filter((f, i) => paid.findIndex((g) => g.val_id === f.val_id && g.bank_tran_id === f.bank_tran_id) === i) };
     },
 
     // One try only, and "success" means that the request was taken, not that money has moved.
-    async refund({ bank_tran_id, amount, refund_trans_id, remarks }) {
+    async refund({ remarks, ...order }) {
+      const { bank_tran_id, amount, refund_trans_id } = order;
       const body = await get(QUERY, { bank_tran_id, refund_amount: amount, refund_remarks: remarks, refe_id: refund_trans_id, refund_trans_id }, 1);
-      try { connected(body); } catch (err) { return { result: "failed", code: (err as GatewayError).code }; }
+      if (REFUSED.includes(body.APIConnect)) return { result: "failed", code: `refused_${body.APIConnect.toLowerCase()}` };
+      if (body.APIConnect !== "DONE") throw new GatewayError("unreadable_answer", true);
+      if (otherRefund(body, order)) throw new GatewayError("other_refund", true); // neither a yes nor a no for ours
       const status = String(body.status).toLowerCase(), ref = text(body.refund_ref_id);
       if (status === "failed") return { result: "failed", code: "refund_refused" };
       if (["success", "processing"].includes(status) && ref) return { result: "processing", ref, code: status };
       throw new GatewayError("unknown_refund_answer", true);
     },
 
-    async refundStatus(ref) {
+    // "refunded" alone completes nothing: the answer must name this refund, this payment and its
+    // bank transaction. The documentation describes "cancelled" with the same words as "refunded"
+    // ("has been proceeded successfully"), so it proves neither and a person looks at it.
+    async refundStatus(ref, of) {
       const body = await get(QUERY, { refund_ref_id: ref });
-      connected(body);
-      if (body.refund_ref_id !== undefined && String(body.refund_ref_id) !== ref) throw new GatewayError("other_refund", true);
-      const status = String(body.status).toLowerCase();
-      if (status === "refunded" || status === "processing") return { result: status, code: status };
-      if (status === "cancelled") return { result: "failed", code: status };
+      if (REFUSED.includes(body.APIConnect)) throw new GatewayError(`refused_${body.APIConnect.toLowerCase()}`, true); // about the question, not about the money
+      if (body.APIConnect !== "DONE") throw new GatewayError("unreadable_answer", true);
+      const f = refundFacts(body), status = String(body.status).toLowerCase();
+      if ((f.refund_ref_id && f.refund_ref_id !== ref) || otherRefund(body, of)) throw new GatewayError("other_refund", true);
+      if (status === "processing") return { result: "processing", code: status, facts: f };
+      if (status === "cancelled") return { result: "review", code: status, facts: f };
+      if (status === "refunded") {
+        if (!f.refund_ref_id || !f.bank_tran_id || !f.tran_id) throw new GatewayError("refund_identity_missing", true);
+        return { result: "refunded", code: status, facts: f };
+      }
       throw new GatewayError("unknown_status", true);
     },
   };

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readConfig } from '../supabase/functions/_shared/config.ts';
 import { makeGateway } from '../supabase/functions/_shared/gateway.ts';
 import { makeLog } from '../supabase/functions/_shared/log.ts';
+import { ORDER, payment, refundRequested, refundStatus, severalPaid, transactions, validation } from './fixtures/sslcommerz';
 import { handler as initiate } from '../supabase/functions/initiate-payment/handler.ts';
 import { handler as back } from '../supabase/functions/payment-success/handler.ts';
 import { handler as ipn } from '../supabase/functions/payment-ipn/handler.ts';
@@ -83,8 +84,9 @@ describe('the SSLCommerz adapter', () => {
     const e = (status, bank_tran_id) => ({ tran_id: 'UC1', status, bank_tran_id, val_id: `V${bank_tran_id}` });
     const ask = async (element, no = element.length) => (await gateway({ APIConnect: 'DONE', no_of_trans_found: no, element })).g.query('UC1');
     expect(await ask([])).toEqual({ status: 'none' });
-    expect(await ask([e('FAILED', '1'), e('VALID', '2')])).toMatchObject({ status: 'success', bank_tran_id: '2', several: false });
-    expect(await ask([e('VALID', '1'), e('VALID', '2')])).toMatchObject({ several: true });
+    expect(await ask([e('FAILED', '1'), e('VALID', '2')])).toMatchObject({ status: 'success', bank_tran_id: '2', paid: [{ val_id: 'V2' }] });
+    expect(await ask([e('VALID', '1'), e('VALID', '2')])).toMatchObject({ paid: [{ val_id: 'V1' }, { val_id: 'V2' }] });
+    expect((await ask([e('VALID', '1'), e('VALIDATED', '1')])).paid).toHaveLength(1); // the same payment listed twice
     expect(await ask([e('FAILED', '1'), e('PENDING', '2')])).toMatchObject({ status: 'pending' });
     await expect(ask([], 1)).rejects.toMatchObject({ code: 'unreadable_answer' });
   });
@@ -94,7 +96,48 @@ describe('the SSLCommerz adapter', () => {
     expect(await send({ APIConnect: 'DONE', status: 'failed', errorReason: 'text of the bank' })).toEqual({ result: 'failed', code: 'refund_refused' });
     expect(await send({ APIConnect: 'INVALID_REQUEST' })).toMatchObject({ result: 'failed' });
     await expect(send({ APIConnect: 'DONE', status: 'success' })).rejects.toMatchObject({ uncertain: true }); // no reference
-    await expect((await gateway({ APIConnect: 'DONE', status: 'refunded', refund_ref_id: 'R2' })).g.refundStatus('R1')).rejects.toMatchObject({ code: 'other_refund' });
+    await expect((await gateway({ APIConnect: 'DONE', status: 'refunded', refund_ref_id: 'R2' })).g.refundStatus('R1', { ...ORDER })).rejects.toMatchObject({ code: 'other_refund' });
+  });
+});
+
+// Phase 4.5. MOCK VERIFIED: shaped like the documentation, never sent to or received from the gateway.
+describe('which money an answer is about', () => {
+  const status = async (answer, of = ORDER) => (await gateway(answer)).g.refundStatus('REF1', of);
+  const code = (promise) => promise.then((r) => r.result, (e) => e.code);
+
+  it('a refund is complete only with our reference, our payment and its bank transaction', async () => {
+    expect(await status(refundStatus())).toEqual({ result: 'refunded', code: 'refunded', facts: { refund_ref_id: 'REF1', bank_tran_id: 'BANK1', tran_id: 'UC1' } });
+    for (const name of ['refund_ref_id', 'bank_tran_id', 'tran_id']) {
+      expect(await code(status(refundStatus({ [name]: undefined }))), name).toBe('refund_identity_missing');
+      expect(await code(status(refundStatus({ [name]: '' }))), name).toBe('refund_identity_missing');
+      expect(await code(status(refundStatus({ [name]: 'OTHER' }))), name).toBe('other_refund');
+    }
+  });
+  it('what is not documented is compared only when it is there', async () => {
+    for (const same of [{ refund_trans_id: 'RF1' }, { refund_amount: '700.5' }, { refund_amount: 700.5 }, { currency: 'BDT' }, { store_id: 'shop' }]) expect(await code(status(refundStatus(same))), JSON.stringify(same)).toBe('refunded');
+    for (const other of [{ refund_trans_id: 'RF2' }, { refund_amount: '700.49' }, { refund_amount: 'all' }, { currency: 'USD' }, { store_id: 'shop2' }]) expect(await code(status(refundStatus(other))), JSON.stringify(other)).toBe('other_refund');
+  });
+  it('cancelled is for a person, processing waits, and no other word is understood', async () => {
+    expect(await code(status(refundStatus({ status: 'cancelled' })))).toBe('review');
+    expect(await code(status(refundStatus({ status: 'processing', refunded_on: '' })))).toBe('processing');
+    for (const word of ['success', 'failed', 'reversed', '', undefined]) expect(await code(status(refundStatus({ status: word }))), String(word)).toBe('unknown_status');
+    expect(await code(status(refundStatus({ APIConnect: undefined })))).toBe('unreadable_answer');
+    await expect(status(refundStatus({ APIConnect: 'INACTIVE' }))).rejects.toMatchObject({ uncertain: true }); // says nothing about the money
+  });
+  it('only a documented no to a request is a no; everything else stays open', async () => {
+    const send = async (answer) => (await gateway(answer)).g.refund({ ...ORDER, remarks: 'x' });
+    expect(await send(refundRequested())).toMatchObject({ result: 'processing', ref: 'REF1' });
+    expect(await send(refundRequested({ status: 'processing' }))).toMatchObject({ result: 'processing', ref: 'REF1' });
+    for (const a of [refundRequested({ status: 'failed' }), { APIConnect: 'INVALID_REQUEST' }, { APIConnect: 'FAILED' }, { APIConnect: 'INACTIVE' }]) expect(await send(a)).toMatchObject({ result: 'failed' });
+    for (const a of [{}, { status: 'failed' }, { APIConnect: 'MAINTENANCE', status: 'failed' }, refundRequested({ status: 'queued' }), refundRequested({ refund_ref_id: '' }), refundRequested({ bank_tran_id: 'OTHER' }), refundRequested({ trans_id: 'OTHER' }), new Response('busy', { status: 502 })])
+      await expect(send(a)).rejects.toMatchObject({ uncertain: true });
+  });
+  it('a search keeps every payment of the visit, and a confirmation must be the one we asked for', async () => {
+    const { g } = await gateway(transactions(payment({ status: 'FAILED', val_id: 'V0' }), payment(), payment({ val_id: 'VAL2', bank_tran_id: 'BANK2' }), payment({ tran_id: 'OTHER', val_id: 'V9' })));
+    expect((await g.query('UC1')).paid.map((p) => p.val_id)).toEqual(['VAL1', 'VAL2']);
+    expect((await (await gateway(severalPaid())).g.query('UC1')).paid.map((p) => [p.val_id, p.risk_level])).toEqual([['VAL1', '0'], ['VAL2', '1'], ['VAL3', '0'], ['VAL5', '0']]);
+    expect(await (await gateway(validation())).g.validate('VAL1')).toMatchObject({ status: 'success', val_id: 'VAL1', paid_at: '2027-01-02 12:00:00' });
+    await expect((await gateway(validation({ val_id: 'VAL2' }))).g.validate('VAL1')).rejects.toMatchObject({ code: 'other_validation', uncertain: true });
   });
 });
 

@@ -40,7 +40,7 @@ export const handler = serve("initiate-payment", async (req, deps) => {
   } catch (err) {
     if (!(err instanceof GatewayError)) throw err;
     log("payment_page_failed", { tran_id: next.tran_id, code: err.code });
-    await db.rpc("fail_payment_start", { p_tran_id: next.tran_id, p_code: err.code });
+    await db.rpc("fail_payment_start", { p_tran_id: next.tran_id, p_code: err.code, p_uncertain: err.uncertain });
     throw new Refusal("no_payment_page", 502);
   }
 });

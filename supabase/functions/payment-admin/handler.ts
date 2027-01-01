@@ -1,4 +1,5 @@
 // What an admin does that needs the gateway. The database decides who may, and how much.
+import { askAbout } from "../_shared/checks.ts";
 import { GatewayError } from "../_shared/gateway.ts";
 import { isReference, isUuid, json, person, Refusal, serve } from "../_shared/http.ts";
 import { checkRefund } from "../_shared/refund.ts";
@@ -12,6 +13,14 @@ export const handler = serve("payment-admin", async (req, deps) => {
   if (body.action === "check_payment" && isReference(body.tran_id)) {
     const { result } = await settle(deps, { tranId: body.tran_id, source: "admin", again: true });
     return json(config, 200, { result });
+  }
+  // The same round as the frequent job, by hand
+  if (body.action === "check_due") {
+    if (!(await db.rpc("allow_request", { p_key: "check by hand", p_max: 20 }))) throw new Refusal("too_many_checks", 429);
+    const since = await db.rpc("job_started", { p_kind: "by_hand" });
+    const found = await askAbout(deps, "admin", 25), issues = await db.rpc("reconcile_payments", { p_since: since });
+    await db.rpc("job_finished", { p_kind: "by_hand", p_details: { ...found, ...issues } });
+    return json(config, 200, { ...found, ...issues });
   }
   if (!isUuid(body.case_id)) throw new Refusal("bad_request");
 
@@ -30,9 +39,9 @@ export const handler = serve("payment-admin", async (req, deps) => {
       if (!(err instanceof GatewayError)) throw err;
       answer = { result: "unknown", code: err.code }; // it may have worked, so it is never sent again by itself
     }
-    await db.rpc("finish_refund", { p_refund_trans_id: order.refund_trans_id, p_result: answer.result, p_provider_ref: answer.ref || null, p_code: answer.code, p_request_id: requestId });
-    log("refund_sent", { refund_trans_id: order.refund_trans_id, result: answer.result, code: answer.code });
-    return json(config, 200, { result: answer.result });
+    const result = await db.rpc("finish_refund", { p_refund_trans_id: order.refund_trans_id, p_result: answer.result, p_provider_ref: answer.ref || null, p_code: answer.code, p_request_id: requestId });
+    log("refund_sent", { refund_trans_id: order.refund_trans_id, result, code: answer.code });
+    return json(config, 200, { result });
   }
   throw new Refusal("bad_request");
 });
