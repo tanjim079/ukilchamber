@@ -11,6 +11,7 @@ import Pagination from "../common/Pagination";
 import StatusMessage from "../common/StatusMessage";
 import BookingActions from "./BookingActions";
 import BookingCard from "./BookingCard";
+import PayerDetails from "./PayerDetails";
 
 const VIEWS = {
   Client: ["all", "upcoming", "pending", "awaiting_payment", "confirmed", "in_progress", "completed", "follow_up", "history", "cancelled", "refunds"],
@@ -38,6 +39,7 @@ const BookingList = ({ side }) => {
   const [open, setOpen] = useState(null); // { action, booking }
   const [message, setMessage] = useState(null); // { type, key }
   const [paying, setPaying] = useState(false);
+  const [payer, setPayer] = useState(null); // { bookingId, missing }: details the payment page needs
 
   // Bookings, counts, chats and the bell all change with an action.
   const refresh = () => Promise.all(["bookings", "consultations", "notifications"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
@@ -54,11 +56,12 @@ const BookingList = ({ side }) => {
     if (paying) return;
     setPaying(true);
     try {
-      window.location.href = await startPayment(booking.booking_id, user);
+      window.location.href = await startPayment(booking.booking_id);
       return; // the buttons stay off while the browser moves on
     } catch (err) {
       console.error(err);
-      setMessage({ type: "error", key: refusalKey(err, "paymentPageFailed") });
+      if (err.missing?.length) setPayer({ bookingId: booking.booking_id, missing: err.missing });
+      else setMessage({ type: "error", key: refusalKey(err, "paymentPageFailed") });
       refresh();
     }
     setPaying(false);
@@ -125,6 +128,7 @@ const BookingList = ({ side }) => {
           pageSize={pager.size} onPageChange={pager.onPage} onPageSizeChange={pager.onSize} />
       )}
 
+      {payer && <PayerDetails {...payer} onClose={() => { setPayer(null); refresh(); }} />}
       {open && (
         <BookingActions
           {...open}

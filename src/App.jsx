@@ -10,7 +10,7 @@ import HelpCenter from "./components/support/HelpCenter";
 //import BookingPage from "./components/booking/BookingPage";
 import Home from "./pages/Home";
 import { NotificationProvider } from "./contexts/NotificationContext";
-import { AuthProvider } from "./contexts/AuthContext";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import './App.css';
 import AuthCallback from "./pages/AuthCallback"
@@ -54,6 +54,11 @@ const Notifications = lazy(() => import("./pages/Notifications"));
 const AdminBookings = lazy(() => import("./pages/admin/AdminBookings"));
 const AdminRequests = lazy(() => import("./pages/admin/AdminRequests"));
 const AdminRefunds = lazy(() => import("./pages/admin/AdminRefunds"));
+const AdminFinance = lazy(() => import("./pages/admin/AdminFinance"));
+const AdminPayments = lazy(() => import("./pages/admin/AdminPayments"));
+const AdminReconciliation = lazy(() => import("./pages/admin/AdminReconciliation"));
+const MyPayments = lazy(() => import("./pages/MyPayments"));
+const PaymentReceipt = lazy(() => import("./pages/PaymentReceipt"));
 
 // Simple Layout component with Chatbot
 const Layout = ({ children, assistant = false }) => {
@@ -84,6 +89,9 @@ const OldChatLink = () => {
   return <Navigate to={conversation ? `/chat/${conversation}` : "/messages"} replace />;
 };
 const OldMessageLink = () => <Navigate to={`/lawyers/${useParams().id}`} replace />;
+
+// Money pages are for admins with that right. The database refuses everybody else as well.
+const FinanceRoute = ({ children }) => (useAuth().account?.finance ? children : <Navigate to="/admin/dashboard" replace />);
 
 const App = () => {
   return (
@@ -125,6 +133,8 @@ const App = () => {
               <Route path="/edit-profile" element={<ProtectedRoute roles={CLIENT}><EditProfile /></ProtectedRoute>} />
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/profile" element={<ProtectedRoute roles={CLIENT}><Layout><UserProfile /></Layout></ProtectedRoute>} />
+              <Route path="/my-payments" element={<ProtectedRoute roles={CLIENT}><Layout><MyPayments /></Layout></ProtectedRoute>} />
+              <Route path="/my-payments/:id" element={<ProtectedRoute roles={CLIENT}><PaymentReceipt /></ProtectedRoute>} />
               <Route path="/messages" element={<ProtectedRoute roles={[...CLIENT, ...LAWYER]}><Messages /></ProtectedRoute>} />
               <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
               <Route path="/messages/:id" element={<OldMessageLink />} />
@@ -143,6 +153,9 @@ const App = () => {
                 <Route path="reschedule-requests" element={<AdminRequests key="reschedule" kind="reschedule" />} />
                 <Route path="cancellation-requests" element={<AdminRequests key="cancellation" kind="cancellation" />} />
                 <Route path="refund-requests" element={<AdminRefunds />} />
+                <Route path="finance" element={<FinanceRoute><AdminFinance /></FinanceRoute>} />
+                <Route path="payments" element={<FinanceRoute><AdminPayments /></FinanceRoute>} />
+                <Route path="reconciliation" element={<FinanceRoute><AdminReconciliation /></FinanceRoute>} />
                 <Route path="activity-logs" element={<ProtectedRoute roles={["super_admin"]}><AdminActivity /></ProtectedRoute>} />
               </Route>
               {/* Fallback */}

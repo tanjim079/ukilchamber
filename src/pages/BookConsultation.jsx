@@ -9,6 +9,7 @@ import { useTranslation } from "../hooks/useTranslation";
 import { useNow } from "../hooks/useNow";
 import SlotPicker from "../components/booking/SlotPicker";
 import PayDeadline from "../components/booking/PayDeadline";
+import PayerDetails from "../components/booking/PayerDetails";
 import StatusMessage from "../components/common/StatusMessage";
 import { dayName, dhakaNow, isPastSlot, isRealDate } from "../utils/bookingTime";
 import { saveDraft, takeDraft } from "../utils/bookingDraft";
@@ -48,6 +49,7 @@ const BookConsultation = () => {
   const [result, setResult] = useState(null);
   // { row, readAt }: the booking just made, or the unpaid one that expires first
   const [shown, setShown] = useState(null);
+  const [payer, setPayer] = useState(null); // { bookingId, missing }: details the payment page needs
   const now = useNow(shown?.readAt);
   // One key per attempt. It stays after a lost answer, so trying again cannot book twice.
   const attempt = useRef(null);
@@ -175,10 +177,14 @@ const BookConsultation = () => {
     if (paymentType === "later") return { type: "success", key: "bookingSent" };
 
     try {
-      window.location.href = await startPayment(booking.id, user);
+      window.location.href = await startPayment(booking.id);
       return null;
     } catch (err) {
       console.error(err);
+      if (err.missing?.length) {
+        setPayer({ bookingId: booking.id, missing: err.missing });
+        return { type: "success", key: "bookingSent" };
+      }
     }
 
     return { type: "error", key: "bookingPaymentFailed" };
@@ -226,6 +232,7 @@ const BookConsultation = () => {
       </div>
 
       <h1 className="text-3xl font-bold mb-6">{t("bookConsultation")}</h1>
+      {payer && <PayerDetails {...payer} onClose={() => setPayer(null)} />}
 
       <SlotPicker
         lawyerId={id}

@@ -29,20 +29,14 @@ export const getEarnings = () => call("my_earnings");
 export const createBooking = ({ lawyerId, date, time, requestKey }) =>
   call("create_booking", { p_lawyer_id: lawyerId, p_date: date, p_time: time, p_request_key: requestKey });
 
-// Returns the address of the payment page. The database checks the deadline and gives the amount.
-export async function startPayment(bookingId, user) {
-  const { fee_amount } = await call("start_payment", { p_booking_id: bookingId });
-  const { data: client } = await supabase.from("clients").select("phone, first_name, last_name").eq("id", user.id).maybeSingle();
-  const payment = await initiatePayment({
-    amount: fee_amount,
-    name: [client?.first_name, client?.last_name].filter(Boolean).join(" ") || user.email,
-    email: user.email,
-    phone: client?.phone || "01700000000",
-    booking_id: bookingId,
-  });
-  if (!payment?.GatewayPageURL) throw new Error("no_payment_page");
-  return payment.GatewayPageURL;
+// Returns the address of the payment page. The database checks the deadline first; then the
+// server function asks the gateway for a page.
+export async function startPayment(bookingId) {
+  await call("start_payment", { p_booking_id: bookingId });
+  return initiatePayment(bookingId);
 }
+export const getPayments = ({ number, size }) => call("my_payments", { p_limit: size, p_offset: (number - 1) * size });
+export const getReceipt = (bookingId) => call("payment_receipt", { p_booking_id: bookingId });
 
 export const answerBooking = (id, answer, reason) => call("answer_booking", { p_booking_id: id, p_answer: answer, p_reason: reason || null });
 export const startConsultation = (id) => call("start_consultation", { p_booking_id: id });

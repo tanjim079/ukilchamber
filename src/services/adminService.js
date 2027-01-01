@@ -43,5 +43,19 @@ export const decideCancellation = (id, approve, reason) => call("decide_cancella
 // Records a decision. Nothing here sends money.
 export const reviewRefund = (id, from, to, reason, amount) =>
   call("review_refund", { p_case_id: id, p_from: from, p_to: to, p_reason: reason || null, p_amount: amount ?? null });
+
+// Money. Only the super admin and admins with that right get an answer.
+export const getTransactions = ({ status, number, size, ...filter }) => call("admin_payments", { p_state: status || null, ...dates(filter), ...range(number, size) });
+export const getTransaction = (id) => call("admin_payment", { p_id: id });
+export const getIssues = ({ status, kind, from, to, number, size }) =>
+  call("admin_issues", { p_status: status || null, p_kind: kind || null, p_from: from || null, p_to: to || null, ...range(number, size) });
+export const getFinance = ({ environment, from, to }) => call("admin_financial_summary", { p_environment: environment || null, p_from: from || null, p_to: to || null });
+// action: "accept", "refund" or "dismiss"
+export const decidePayment = (id, action, reason) => call("decide_held_payment", { p_payment_id: id, p_action: action, p_reason: reason });
+export const openRefund = (paymentId, reason) => call("open_refund", { p_payment_id: paymentId, p_reason: reason });
+// action: "found" (with the gateway's reference) or "not_sent"
+export const resolveRefund = (caseId, action, reference, reason) =>
+  call("resolve_unclear_refund", { p_case_id: caseId, p_action: action, p_provider_ref: reference || null, p_reason: reason });
+export const resolveIssue = (id, reason) => call("resolve_issue", { p_issue_id: id, p_reason: reason });
 // action: "remind" or "not_held"
 export const resolveOverdue = (id, action, reason) => call("resolve_overdue", { p_booking_id: id, p_action: action, p_reason: reason });

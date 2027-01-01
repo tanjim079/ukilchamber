@@ -22,7 +22,7 @@ const PaymentReturn = () => {
     navigate("/profile", { replace: true });
   }, [result, id, navigate]);
 
-  const settled = (b) => ["verified", "refund_pending", "refunded"].includes(b?.payment_state);
+  const settled = (b) => ["verified", "refund_pending", "partly_refunded", "refunded"].includes(b?.payment_state);
   const { data: booking, isError } = useQuery({
     queryKey: ["bookings", "return", back?.id],
     queryFn: () => getBooking(back.id),
@@ -30,7 +30,7 @@ const PaymentReturn = () => {
     staleTime: 0,
     retry: false,
     networkMode: "always",
-    refetchInterval: (query) => (back?.result === "success" && !settled(query.state.data) && Date.now() - back.since < FOR ? EVERY : false),
+    refetchInterval: (query) => (["success", "pending", "review"].includes(back?.result) && !settled(query.state.data) && Date.now() - back.since < FOR ? EVERY : false),
   });
   const [late, setLate] = useState(false);
   useEffect(() => {

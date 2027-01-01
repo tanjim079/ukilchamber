@@ -14,7 +14,7 @@ const Profile = () => {
   const { data: client, isError, refetch } = useQuery({
     queryKey: ["client", user.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("clients").select("first_name,last_name,phone,location").eq("id", user.id).maybeSingle();
+      const { data, error } = await supabase.from("clients").select("first_name,last_name,phone,location,city,postcode").eq("id", user.id).maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -40,6 +40,7 @@ const Profile = () => {
         <h1 className="text-3xl font-bold min-w-0 break-words">{fullName || t("profile")}</h1>
         <div className="flex flex-wrap gap-3">
           <Link to="/notifications" className="border border-blue-600 text-blue-700 px-4 py-2 rounded-md hover:bg-blue-50">{t("notifications")}</Link>
+          <Link to="/my-payments" className="border border-blue-600 text-blue-700 px-4 py-2 rounded-md hover:bg-blue-50">{t("myPayments")}</Link>
           <Link to="/client-messages" className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">{t("myMessages")}</Link>
         </div>
       </div>
@@ -57,7 +58,7 @@ const Profile = () => {
             <>
               <p className="mb-2"><b>{t("fullName")}:</b> {fullName || t("notAdded")}</p>
               <p className="mb-2"><b>{t("phoneNumber")}:</b> {client.phone || t("notAdded")}</p>
-              <p className="mb-2"><b>{t("locationLabel")}:</b> {client.location || t("notAdded")}</p>
+              <p className="mb-2"><b>{t("locationLabel")}:</b> {[client.location, client.city, client.postcode].filter(Boolean).join(", ") || t("notAdded")}</p>
             </>
           )}
         </section>

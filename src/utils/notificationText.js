@@ -7,7 +7,7 @@ export function noteText(note, t) {
 }
 
 const VIEW = { booking_requested: "pending", reschedule_requested: "reschedule", completion_reminder: "overdue" };
-const ADMIN = { refund_to_review: "refund-requests", cancellation_to_review: "cancellation-requests", completion_to_review: "consultations?status=overdue", lawyer_to_review: "lawyer-verifications" };
+const ADMIN = { refund_to_review: "refund-requests", cancellation_to_review: "cancellation-requests", completion_to_review: "consultations?status=overdue", lawyer_to_review: "lawyer-verifications", payment_to_review: "reconciliation" };
 
 // Where somebody can act on it. A booking is found by its reference.
 export function noteLink(note, role) {

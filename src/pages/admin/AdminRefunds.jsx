@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useListParams } from "../../hooks/useListParams";
 import { useTranslation } from "../../hooks/useTranslation";
-import { getBooking, getRefunds, reviewRefund } from "../../services/adminService";
+import { useAuth } from "../../contexts/AuthContext";
+import { getBooking, getRefunds, resolveRefund, reviewRefund } from "../../services/adminService";
+import { checkRefund, sendRefund } from "../../services/paymentService";
 import { refusalKey } from "../../utils/bookingState";
 import { formatDate } from "../../utils/formatDate";
 import AdminFilters from "../../components/admin/AdminFilters";
@@ -13,9 +15,12 @@ import ConfirmDialog from "../../components/common/ConfirmDialog";
 import StatusMessage from "../../components/common/StatusMessage";
 
 const STATUSES = ["requested", "under_review", "approved", "rejected", "processing", "refunded", "failed"];
-// What an admin can decide here. Sending money and proving it is another system's work.
+// What an admin can decide here. Sending is a step of its own, for admins who manage money, and
+// only the gateway's answer completes it.
 const STEPS = { requested: ["under_review"], under_review: ["approved", "rejected"] };
-const WORDS = { under_review: "takeCase", approved: "approveRefund", rejected: "rejectRefund" };
+const MONEY_STEPS = { approved: ["send"], failed: ["send"] };
+const moneySteps = (r) => (r.status === "processing" ? (r.provider_ref ? ["check"] : ["found", "not_sent"]) : MONEY_STEPS[r.status] || []);
+const WORDS = { under_review: "takeCase", approved: "approveRefund", rejected: "rejectRefund", send: "sendRefund", check: "checkRefund", found: "refundFound", not_sent: "refundNotSent" };
 
 const AdminRefunds = () => {
   const { t } = useTranslation();
@@ -26,7 +31,9 @@ const AdminRefunds = () => {
   const [open, setOpen] = useState(null);
   const [step, setStep] = useState(null); // { to, row }
   const [amount, setAmount] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [reference, setReference] = useState("");
+  const [saved, setSaved] = useState(null); // the text to show
+  const finance = useAuth().account?.finance === true;
   const money = (n, currency) => (n === null || n === undefined ? t("amountNotRecorded") : `${n} ${currency || "BDT"}`);
 
   return (
@@ -34,7 +41,7 @@ const AdminRefunds = () => {
       <h2 className="text-xl font-bold mb-1">{t("adminRefunds")}</h2>
       <p className="text-gray-600">{t("approveRefundText")} {t("adminNoChats")}</p>
       <AdminFilters params={params} options={["", ...STATUSES]} value={status} label={(s) => t(`refund_${s}`)} />
-      {saved && <StatusMessage type="success" className="mb-4">{t("decisionSaved")}</StatusMessage>}
+      {saved && <StatusMessage type="success" className="mb-4">{t(saved)}</StatusMessage>}
 
       <AdminTable
         name={["refunds", filter]}
@@ -49,8 +56,8 @@ const AdminRefunds = () => {
             <span className="flex flex-col gap-1 items-start">
               <b>{t(`refund_${r.status}`)}</b>
               {r.decision_reason && <span className="text-gray-600 break-words">{r.decision_reason}</span>}
-              {(STEPS[r.status] || []).map((to) => (
-                <button key={to} type="button" onClick={() => { setSaved(false); setAmount(r.amount ?? ""); setStep({ to, row: r }); }} className="text-blue-700 underline text-left">{t(WORDS[to])}</button>
+              {[...(STEPS[r.status] || []), ...(finance ? moneySteps(r) : [])].map((to) => (
+                <button key={to} type="button" onClick={() => { setSaved(null); setAmount(r.amount ?? ""); setReference(""); setStep({ to, row: r }); }} className="text-blue-700 underline text-left">{t(WORDS[to])}</button>
               ))}
             </span>
           )],
@@ -64,16 +71,31 @@ const AdminRefunds = () => {
           title={[t(WORDS[step.to]), step.row.booking?.ref].filter(Boolean).join(": ")}
           text={t(`${WORDS[step.to]}Text`)}
           confirmLabel={t(WORDS[step.to])}
-          danger={step.to === "rejected"}
-          askReason={step.to !== "under_review"}
+          danger={["rejected", "send"].includes(step.to)}
+          askReason={!["under_review", "send", "check"].includes(step.to)}
           onConfirm={async (reason) => {
+            if (["send", "check"].includes(step.to)) {
+              const { result } = await (step.to === "send" ? sendRefund : checkRefund)(step.row.id);
+              return setSaved(`refundResult_${result}`);
+            }
+            if (["found", "not_sent"].includes(step.to)) {
+              await resolveRefund(step.row.id, step.to, reference, reason);
+              return setSaved("decisionSaved");
+            }
             if (step.to === "approved" && !(Number(amount) > 0)) throw new Error("bad_amount");
             await reviewRefund(step.row.id, step.row.status, step.to, reason, step.to === "approved" ? Number(amount) : null);
-            setSaved(true);
+            setSaved("decisionSaved");
           }}
           onClose={() => { setStep(null); queryClient.invalidateQueries({ queryKey: ["admin"] }); }}
           errorText={(err) => t(refusalKey(err, "saveFailed"))}
         >
+          {step.to === "send" && <p className="mb-4 text-lg font-bold">{money(step.row.amount, step.row.currency)}</p>}
+          {step.to === "found" && (
+            <label className="block mb-4 text-sm font-medium">
+              {t("refundReference")}
+              <input value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} className="block w-full border rounded-md p-2 mt-1" />
+            </label>
+          )}
           {step.to === "approved" && (
             <label className="block mb-4 text-sm font-medium">
               {t("refundAmount")} ({t("amountPaid")}: {money(step.row.paid, step.row.currency)})

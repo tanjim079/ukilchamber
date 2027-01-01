@@ -53,6 +53,9 @@ const Payments = () => {
           ["earn_verified", bdt(e.verified_total)],
           ["earn_refund_pending", bdt(e.refund_pending_total)],
           ["earn_refunded", bdt(e.refunded_total)],
+          ...(e.after_partial_refund_total > 0 ? [["earn_after_partial", bdt(e.after_partial_refund_total), "earn_after_partial_note"]] : []),
+          ["earn_commission", e.commission === null || e.commission === undefined ? t("notDecided") : bdt(e.commission), "earn_commission_note"],
+          ["earn_payable", e.payable === null || e.payable === undefined ? t("notDecided") : bdt(e.payable), "earn_payable_note"],
           ["earn_settled", e.settled_total === null ? t("amountNotRecorded") : bdt(e.settled_total), "earn_settled_note"],
         ].map(([key, value, note]) => (
           <div key={key} className="border rounded p-3">
@@ -80,7 +83,7 @@ const Payments = () => {
                     <td className="border p-2">{p.other_name || t("roleClient")}<br /><span className="text-gray-600">{p.ref}</span></td>
                     <td className="border p-2">{p.booking_date}<br />{p.booking_time}</td>
                     <td className="border p-2 font-semibold">{p.fee_amount ? bdt(p.fee_amount) : t("amountNotRecorded")}</td>
-                    <td className="border p-2"><BookingBadges row={p} /></td>
+                    <td className="border p-2"><BookingBadges row={p} />{p.refund && <span className="block mt-1 text-gray-700">{t("refund")}: {t(`refund_${p.refund.status}`)}{p.refund.amount ? ` · ${bdt(p.refund.amount)}` : ""}</span>}</td>
                   </tr>
                 ))}
               </tbody>

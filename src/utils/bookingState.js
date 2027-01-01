@@ -4,8 +4,8 @@ const YELLOW = "bg-yellow-100 text-yellow-800", GREEN = "bg-green-100 text-green
   BLUE = "bg-blue-100 text-blue-800", GRAY = "bg-gray-200 text-gray-700";
 
 export const STATE_COLOR = { pending: YELLOW, accepted: YELLOW, confirmed: GREEN, in_progress: BLUE, completed: GREEN, rejected: RED, cancelled: GRAY, expired: GRAY };
-export const MONEY_COLOR = { unpaid: YELLOW, processing: BLUE, verified: GREEN, failed: RED, refund_pending: BLUE, refunded: GRAY };
-export const PAYMENT_STATES = ["unpaid", "processing", "failed", "verified", "recorded", "refund_pending", "refunded"];
+export const MONEY_COLOR = { unpaid: YELLOW, processing: BLUE, verifying: BLUE, verified: GREEN, failed: RED, cancelled: YELLOW, refund_pending: BLUE, partly_refunded: GRAY, refunded: GRAY };
+export const PAYMENT_STATES = ["unpaid", "processing", "verifying", "failed", "cancelled", "verified", "recorded", "refund_pending", "partly_refunded", "refunded"];
 
 // Time left to pay in ms by the server's clock, or null when there is nothing to pay.
 export function payTimeLeft(row, readAt, now) {
@@ -43,5 +43,19 @@ const REFUSALS = {
   bad_amount: "badAmount",
   payment_unknown: "paymentUnknown",
   own_booking: "ownBooking",
+  no_payment_page: "paymentPageFailed",
+  payment_unavailable: "paymentUnavailable",
+  payment_unclear: "paymentUnclear",
+  payment_busy: "paymentBusy",
+  payment_in_review: "payReturnCheck",
+  too_many_attempts: "tooManyPayments",
+  customer_incomplete: "customerIncomplete",
+  refunds_disabled: "refundsDisabled",
+  second_admin_needed: "secondAdminNeeded",
+  not_a_finance_admin: "financeOnly",
+  decide_payment_first: "decidePaymentFirst",
+  step_not_allowed: "statusChangedMeanwhile",
+  reference_missing: "referenceMissing",
+  reference_reused: "referenceReused",
 };
 export const refusalKey = (error, fallback = "actionFailed") => REFUSALS[error?.message] || fallback;

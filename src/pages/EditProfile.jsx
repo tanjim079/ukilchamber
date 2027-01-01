@@ -17,7 +17,9 @@ const [form,setForm] = useState({
 first_name:"",
 last_name:"",
 phone:"",
-location:""
+location:"",
+city:"",
+postcode:""
 })
 
 const [loading,setLoading] = useState(false)
@@ -49,7 +51,9 @@ setForm({
 first_name:data.first_name || "",
 last_name:data.last_name || "",
 phone:data.phone || "",
-location:data.location || ""
+location:data.location || "",
+city:data.city || "",
+postcode:data.postcode || ""
 })
 
 }
@@ -91,7 +95,9 @@ const { data, error } = await supabase
 first_name:form.first_name,
 last_name:form.last_name,
 phone:form.phone,
-location:form.location
+location:form.location,
+city:form.city,
+postcode:form.postcode
 
 })
 .eq("id",userId)
@@ -202,6 +208,40 @@ Location
 <input
 name="location"
 value={form.location}
+onChange={handleChange}
+className="w-full border px-3 py-2 rounded"
+/>
+
+</div>
+
+
+<div>
+
+<label className="block text-sm font-medium" htmlFor="city">
+{t("cityLabel")}
+</label>
+
+<input
+id="city"
+name="city"
+value={form.city}
+onChange={handleChange}
+className="w-full border px-3 py-2 rounded"
+/>
+
+</div>
+
+
+<div>
+
+<label className="block text-sm font-medium" htmlFor="postcode">
+{t("postcodeLabel")}
+</label>
+
+<input
+id="postcode"
+name="postcode"
+value={form.postcode}
 onChange={handleChange}
 className="w-full border px-3 py-2 rounded"
 />

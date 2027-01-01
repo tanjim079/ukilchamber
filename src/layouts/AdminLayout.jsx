@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { AiOutlineHome } from "react-icons/ai";
-import { Activity, CalendarClock, CalendarDays, CalendarX, ClipboardCheck, LayoutDashboard, LogOut, MessagesSquare, Scale, Undo2, Users } from "lucide-react";
+import { Activity, CalendarClock, CalendarDays, CalendarX, ClipboardCheck, CreditCard, LayoutDashboard, LogOut, MessagesSquare, Scale, SearchCheck, Undo2, Users, Wallet } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useTranslation } from "../hooks/useTranslation";
@@ -8,7 +8,7 @@ import NotificationBell from "../components/notifications/NotificationBell";
 import logo from "../assets/logo-dark.png";
 
 const AdminLayout = () => {
-  const { user, role, logout } = useAuth();
+  const { user, role, account, logout } = useAuth();
   const { language, changeLanguage } = useLanguage();
   const { t } = useTranslation();
 
@@ -22,6 +22,7 @@ const AdminLayout = () => {
     ["reschedule-requests", "adminReschedules", CalendarClock],
     ["cancellation-requests", "adminCancellations", CalendarX],
     ["refund-requests", "adminRefunds", Undo2],
+    ...(account?.finance ? [["finance", "adminFinance", Wallet], ["payments", "adminPayments", CreditCard], ["reconciliation", "adminReconciliation", SearchCheck]] : []),
     ...(role === "super_admin" ? [["activity-logs", "activityLog", Activity]] : []),
   ];
 
