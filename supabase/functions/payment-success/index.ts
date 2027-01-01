@@ -43,8 +43,7 @@ serve(async (req) => {
       await supabase
         .from("bookings")
         .update({
-          payment_status: "paid",
-          status: "accepted",
+          payment_status: "paid", // only the lawyer accepts a booking
         })
         .eq("id", booking_id);
 
