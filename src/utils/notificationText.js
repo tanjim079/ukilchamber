@@ -12,6 +12,7 @@ const ADMIN = { refund_to_review: "refund-requests", cancellation_to_review: "ca
 // Where somebody can act on it. A booking is found by its reference.
 export function noteLink(note, role) {
   if (ADMIN[note.kind]) return `/admin/${ADMIN[note.kind]}`;
+  if (note.kind === "new_message") return "/messages"; // the list marks the chat
   const page = role === "client" ? "/profile" : "/lawyer/bookings";
   if (!note.booking_id) return role === "client" ? "/profile" : "/dashboard";
   return VIEW[note.kind] ? `${page}?status=${VIEW[note.kind]}` : `${page}?q=${note.ref}`;

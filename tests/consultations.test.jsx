@@ -129,7 +129,7 @@ it('an answer lost on the way does not store the message twice', async () => {
   let lost = false;
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
     const answer = await real(url, init);
-    if (!lost && init?.method === 'POST' && String(url).endsWith('/rest/v1/messages')) {
+    if (!lost && init?.method === 'POST' && new URL(url).pathname === '/rest/v1/messages') {
       lost = true;
       throw new TypeError('connection lost');
     }
@@ -140,6 +140,7 @@ it('an answer lost on the way does not store the message twice', async () => {
   expect(lost).toBe(true);
   await userEvent.click(await screen.findByText('পাঠান'));
   await waitFor(() => expect(box().value).toBe(''));
+  await screen.findByText(/পাঠানো হয়েছে/);
   expect((await api.db()).messages.filter((m) => m.content === 'exactly one')).toHaveLength(1);
 });
 

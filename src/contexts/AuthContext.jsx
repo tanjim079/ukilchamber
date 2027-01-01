@@ -1,6 +1,8 @@
 import { useCallback, useState, useEffect, useContext, createContext, useRef } from "react";
 import { useTranslation } from "../hooks/useTranslation";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { clearDrafts } from "../chat/drafts";
 import { supabase } from "../services/supabaseClient";
 import { getAccount, isOutdated, registerProfile } from "../services/accountService";
 
@@ -20,6 +22,7 @@ export const AuthProvider = ({ children }) => {
   // True after the session ended without pressing "log out" here.
   const [sessionEnded, setSessionEnded] = useState(false);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { t } = useTranslation();
   const currentId = useRef(null);
   const leaving = useRef(false);
@@ -32,6 +35,12 @@ export const AuthProvider = ({ children }) => {
     const show = (session) => {
       const next = session?.user || null;
       const hadUser = currentId.current !== null;
+      // Another person, or nobody: what the last one saw, typed or listened to must not stay.
+      if (hadUser && currentId.current !== (next?.id ?? null)) {
+        queryClient.clear();
+        clearDrafts();
+        supabase.removeAllChannels();
+      }
       currentId.current = next?.id ?? null;
       // A refreshed token brings a new but equal user object; keep the old one.
       setUser((old) => (old && next && old.id === next.id && old.email === next.email ? old : next));
@@ -47,7 +56,7 @@ export const AuthProvider = ({ children }) => {
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => show(session));
 
     return () => listener.subscription.unsubscribe();
-  }, []);
+  }, [queryClient]);
 
   // =========================
   // Role and status, from the database

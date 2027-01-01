@@ -4,18 +4,15 @@ import { waitFor } from '@testing-library/dom';
 import { hide, IDS, screen, show, signIn, signOut, startBackend, userEvent } from './helpers';
 
 let api;
+const saved = [];
 beforeAll(async () => {
   api = await startBackend();
 });
 beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  const real = globalThis.fetch;
-  // jsdom's File cannot be sent by Node's fetch, so uploads are answered here.
-  vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) =>
-    init?.body instanceof FormData || String(url).includes('/storage/v1/object/documents/')
-      ? Promise.resolve(new Response(JSON.stringify({ Id: '1', Key: 'documents/x' })))
-      : real(url, init)
-  );
+  URL.createObjectURL = vi.fn(() => 'blob:test'); // missing in jsdom
+  URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { saved.push(this.download); });
   await signIn('client');
 });
 afterEach(async () => {
@@ -37,11 +34,15 @@ it('stores where the file is, never a public address', async () => {
   const { messages, documents } = await api.db();
   for (const row of [messages.at(-1), documents.at(-1)]) {
     expect(row.storage_path).toMatch(new RegExp(`^${IDS.conversation}/[0-9a-f-]{36}\\.pdf$`));
-    expect(row.file_url).toBeUndefined();
+    expect(row.file_url ?? null).toBeNull();
   }
   await api.log();
   await userEvent.click(await screen.findByText(/my case\.PDF/));
-  await waitFor(async () => expect((await api.log()).some((r) => r.p.includes('/object/sign/documents/'))).toBe(true));
+  // Downloaded with the login of this moment; no link that would work for somebody else is ever made
+  await waitFor(() => expect(saved).toEqual(['my case.PDF']));
+  const asked = (await api.log()).filter((r) => r.p.startsWith('/storage/'));
+  expect(asked.map((r) => [r.m, r.p])).toEqual([['GET', `/storage/v1/object/chat-files/${messages.at(-1).storage_path}`]]);
+  expect(asked[0].auth).toMatch(/^Bearer /);
 });
 
 it('says so when a file cannot be opened', async () => {

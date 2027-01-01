@@ -4,8 +4,10 @@ import { useLanguage } from "../../contexts/LanguageContext"
 import { useTranslation } from "../../hooks/useTranslation"
 import { ProfileButton } from "./navbar-profile"
 import NotificationBell from "../notifications/NotificationBell"
+import ChatsLink from "../notifications/ChatsLink"
 import UnreadBadge from "../notifications/UnreadBadge"
 import { useNotifications } from "../../hooks/useNotifications"
+import { useUnreadChats } from "../../hooks/useChats"
 import { useAuth } from "../../contexts/AuthContext"
 import logo from "../../assets/logo-dark.png"
 
@@ -19,6 +21,9 @@ const Navbar = () => {
   const { t } = useTranslation()
 
   const unread = useNotifications().data?.unread || 0
+
+  const unreadChats = useUnreadChats()
+  const hasChats = accountState === "ready" && (role === "client" || role === "lawyer")
 
   const location = useLocation()
 
@@ -134,6 +139,7 @@ isActive(link.path)
 </Link>
 ))}
 
+{hasChats && <ChatsLink />}
 {role && accountState === "ready" && <NotificationBell />}
 
 <ProfileButton user={user} link={getAuthLinks()[0]} logout={logout} />
@@ -224,6 +230,16 @@ onClick={()=>setIsOpen(false)}
 {link.name}
 </Link>
 ))}
+
+{hasChats && (
+<Link
+to="/messages"
+className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100"
+onClick={()=>setIsOpen(false)}
+>
+{t("chats")}{unreadChats > 0 && ` (${unreadChats})`}
+</Link>
+)}
 
 {/* On a phone the help buttons fill the bar, so there is no room for the bell */}
 {role && accountState === "ready" && (

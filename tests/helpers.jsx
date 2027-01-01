@@ -87,6 +87,8 @@ export async function signIn(role) {
 export async function signOut() {
   const { supabase } = await import('../src/services/supabaseClient');
   await supabase.auth.signOut();
+  // The app does this at a logout, but here the page is gone already.
+  (await import('../src/chat/drafts')).clearDrafts();
 }
 
 export { screen, userEvent };

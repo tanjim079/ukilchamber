@@ -108,6 +108,7 @@ export function createMockSupabase() {
         sender_id: C,
         sender_type: 'Client',
         content: 'hello',
+        storage_path: null,
         created_at: now,
       },
     ],
@@ -129,7 +130,9 @@ export function createMockSupabase() {
     refund_cases: [],
     lawyer_closures: [],
     notifications: [],
+    chat_reads: [],
   };
+  const files = new Map(), checked = new Map(); // uploads, and the names of those the server has looked at
   let log = [],
     fail = {},
     answer = {},
@@ -182,6 +185,8 @@ export function createMockSupabase() {
     if (!b.accepted_at || !b.payment_verified_at) return 'unknown';
     const since = b.consultation_completed_at && Date.now() - new Date(b.consultation_completed_at);
     if (since >= WEEK) return 'expired';
+    const c = db.refund_cases.findLast((x) => x.booking_id === b.id);
+    if (c && !['rejected', 'refunded'].includes(c.status)) return 'refund_review';
     if (['rejected', 'suspended'].includes(db.lawyers.find((l) => l.id === b.lawyer_id).approval_status)) return 'paused';
     return b.consultation_completed_at ? 'follow_up' : 'open';
   };
@@ -275,7 +280,53 @@ export function createMockSupabase() {
     rows.slice(a.p_offset, a.p_offset + a.p_limit).map((x) => ({ ...x, total: rows.length }));
   const record = (row) => db.admin_activity.unshift({ id: db.admin_activity.length + 1, created_at: new Date().toISOString(), ...row });
 
+  // The order of messages: by time, then by id; no time comes first
+  const place = (m) => (m.created_at ? new Date(/Z$|[+-]\d\d:?\d\d$/.test(m.created_at) ? m.created_at : `${m.created_at}Z`).getTime() : -Infinity);
+  const inOrder = (a, b) => (a.id === b.id ? 0 : place(a) - place(b) || (a.id < b.id ? -1 : 1));
+  const theirs = (c, me) => !!c && [c.client_id, c.lawyer_id].includes(me);
+  const chatOf = (id, me) => db.conversations.find((c) => c.id === id && theirs(c, me));
+  const unreadOf = (c, me) => {
+    const r = db.chat_reads.find((x) => x.conversation_id === c.id && x.user_id === me);
+    return db.messages.filter((m) => m.conversation_id === c.id && m.sender_id !== me && (!r || inOrder(m, { created_at: r.read_at, id: r.read_id }) > 0)).length;
+  };
+  const lastOf = (c) => db.messages.filter((m) => m.conversation_id === c.id).sort(inOrder).at(-1)?.created_at || null;
+  const chatRow = (c, me) => {
+    const side = c.client_id === me ? 'Client' : 'Lawyer', b = db.bookings.find((x) => x.id === c.booking_id);
+    const r = db.chat_reads.find((x) => x.conversation_id === c.id && x.user_id !== me);
+    const own = { conversation_id: c.id, client_id: c.client_id, lawyer_id: c.lawyer_id, unread: unreadOf(c, me), last_message_at: lastOf(c), other_read: r ? { created_at: r.read_at, id: r.read_id } : null };
+    if (!b) return { booking_id: null, side, other_name: nameOf(side === 'Client' ? db.lawyers.find((l) => l.id === c.lawyer_id) : db.clients.find((x) => x.id === c.client_id)), chat_state: 'history', in_progress: false, checked_at: iso(), ...own };
+    const { booking_id, ref, other_name, booking_date, booking_time, chat_state, in_progress, chat_expires_at, checked_at } = showRow(b, me);
+    return { booking_id, ref, side, other_name, booking_date, booking_time, chat_state, in_progress, chat_expires_at, checked_at, ...own };
+  };
+
   const functions = {
+    chat_messages(a, me) {
+      if (!chatOf(a.p_conversation, me)) return refused('chat_missing');
+      const at = (t, id) => ({ created_at: t === '-infinity' ? null : t, id });
+      let rows = db.messages.filter((m) => m.conversation_id === a.p_conversation).sort(inOrder);
+      if (a.p_files) rows = rows.filter((m) => m.storage_path || m.file_url);
+      if (a.p_find) rows = rows.filter((m) => m.content.toLowerCase().includes(a.p_find.toLowerCase()));
+      if (a.p_before_id) rows = rows.filter((m) => inOrder(m, at(a.p_before_at, a.p_before_id)) < 0);
+      if (a.p_after_id) rows = rows.filter((m) => m.id !== a.p_after_id && inOrder(m, at(a.p_after_at, a.p_after_id)) > 0);
+      const n = a.p_limit ?? 40, cut = a.p_after_id ? rows.slice(0, n) : rows.slice(-n);
+      return { data: { rows: cut.map(({ id, sender_id, content, created_at, storage_path = null, file_url }) => ({ id, sender_id, content, created_at, storage_path, old_file: !!file_url })), more: rows.length > n } };
+    },
+    my_chat: (a, me) => ({ data: chatOf(a.p_conversation, me) ? chatRow(chatOf(a.p_conversation, me), me) : null }),
+    my_chats(a, me) {
+      const all = db.conversations.filter((c) => theirs(c, me)).map((c) => ({ ...chatRow(c, me), place: lastOf(c) || '-infinity' }))
+        .sort((x, y) => String(y.place).localeCompare(String(x.place)) || (x.conversation_id < y.conversation_id ? 1 : -1));
+      const from = a.p_before_id ? all.findIndex((c) => c.conversation_id === a.p_before_id) + 1 : 0, n = a.p_limit ?? 20;
+      return { data: { rows: all.slice(from, from + n), more: all.length > from + n } };
+    },
+    my_unread_chats: (a, me) => ({ data: db.conversations.filter((c) => theirs(c, me) && unreadOf(c, me)).length }),
+    mark_chat_read(a, me) {
+      const c = chatOf(a.p_conversation, me), m = c && db.messages.find((x) => x.id === a.p_message);
+      if (!m) return refused(c ? 'message_missing' : 'chat_missing');
+      const r = db.chat_reads.find((x) => x.conversation_id === c.id && x.user_id === me);
+      if (!r) db.chat_reads.push({ conversation_id: c.id, user_id: me, read_at: m.created_at, read_id: m.id });
+      else if (inOrder(m, { created_at: r.read_at, id: r.read_id }) > 0) Object.assign(r, { read_at: m.created_at, read_id: m.id });
+      return { data: null };
+    },
     my_account(a, me) {
       const admin = db.admins.find((x) => x.user_id === me);
       const l = db.lawyers.find((x) => x.id === me);
@@ -615,7 +666,7 @@ export function createMockSupabase() {
         r.writeHead(c, {
           'content-type': 'application/json',
           'access-control-allow-origin': '*',
-          'access-control-allow-headers': '*',
+          'access-control-allow-headers': q.headers['access-control-request-headers'] || '*',
           'access-control-allow-methods': '*',
           'access-control-expose-headers': '*',
           ...h,
@@ -647,6 +698,11 @@ export function createMockSupabase() {
         auth: (q.headers.authorization || '').slice(0, 30),
       });
       const k = q.method + ' ' + p;
+      // A key may end with *: uploads have a new address each time
+      for (const set of [fail, answer, delay]) {
+        const open = Object.keys(set).find((x) => x.endsWith('*') && k.startsWith(x.slice(0, -1)));
+        if (open) set[k] = set[open];
+      }
       if (delay[k]) await new Promise((z) => setTimeout(z, delay[k]));
       if (fail[k] === 'network') return q.socket.destroy();
       // A status, or a whole error such as { status: 400, message: 'slot_taken' }
@@ -696,6 +752,23 @@ export function createMockSupabase() {
       if (p === '/auth/v1/recover') return s(200, {});
       if (p.startsWith('/storage/v1/object/sign/'))
         return s(200, { signedURL: p.replace('/storage/v1', '') + '?token=t' });
+      const file = /^\/storage\/v1\/object\/(?:authenticated\/)?(chat-files|documents)\/(.+)$/.exec(p);
+      if (file) {
+        const at = `${file[1]}/${decodeURIComponent(file[2])}`;
+        if (q.method === 'POST') {
+          if (files.has(at)) return s(400, { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' });
+          files.set(at, Buffer.concat(b));
+          return s(200, { Id: '1', Key: at });
+        }
+        if (!files.has(at)) return s(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+        r.writeHead(200, { 'content-type': 'application/pdf', 'access-control-allow-origin': '*' });
+        return r.end(files.get(at));
+      }
+      if (p === '/functions/v1/chat-file') {
+        if (!files.has(`chat-files/${J.path}`)) return s(409, { error: 'file_missing' });
+        checked.set(J.path, J.name);
+        return s(200, { ok: true });
+      }
       if (p.startsWith('/storage/')) return s(200, { Key: p, Id: '1' });
       if (p === '/functions/v1/initiate-payment') return s(200, { status: 'MOCK' });
       const t = p.split('/')[3],
@@ -751,6 +824,14 @@ export function createMockSupabase() {
         )
           return s(409, { code: '23505', message: 'duplicate key' });
         const keep = q.headers.prefer?.includes('ignore-duplicates');
+        if (t === 'messages')
+          for (const a of add) {
+            const c = db.conversations.find((x) => x.id === a.conversation_id);
+            if (!c?.booking_id || !a.storage_path || a.file_url) continue;
+            if (!checked.has(a.storage_path)) return s(403, { code: '42501', message: 'file_not_checked' });
+            a.content = checked.get(a.storage_path);
+            db.documents.push({ id: crypto.randomUUID(), created_at: a.created_at, conversation_id: c.id, client_id: c.client_id, lawyer_id: c.lawyer_id, file_name: a.content, uploaded_by: a.sender_type, storage_path: a.storage_path });
+          }
         for (const a of add) {
           const i = T.findIndex((x) => x.id === a.id);
           if (i < 0) T.push(a);

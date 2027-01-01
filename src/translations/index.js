@@ -1,10 +1,12 @@
 import { booking } from "./booking.js";
 import { payment } from "./payment.js";
+import { chat } from "./chat.js";
 
 export const translations = {
   en: {
     ...booking.en,
     ...payment.en,
+    ...chat.en,
     loginAsLawyerLink: "Login as Lawyer",
 
     // Navigation
@@ -437,6 +439,7 @@ export const translations = {
   bn: {
     ...booking.bn,
     ...payment.bn,
+    ...chat.bn,
 
     // Navigation
     home: 'হোম',

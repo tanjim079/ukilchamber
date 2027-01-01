@@ -27,6 +27,7 @@ import { Link, useLocation } from "react-router-dom";
 import { AiOutlineHome } from "react-icons/ai";
 import { useTranslation } from "../hooks/useTranslation";
 import { useAuth } from "../contexts/AuthContext";
+import { useUnreadChats } from "../hooks/useChats";
 import { getBookingCounts } from "../services/bookingService";
 import logo from '../assets/logo-dark.png';
 
@@ -34,6 +35,7 @@ const Dashboard = () => {
 
   const { t } = useTranslation();
   const { user, account, logout } = useAuth();
+  const unreadChats = useUnreadChats();
   const location = useLocation();
 
   const [activeView,setActiveView] = useState(location.state?.view || "overview");
@@ -57,7 +59,7 @@ const Dashboard = () => {
     { view:"consultations", label:t("consultations"), icon:Calendar },
     { view:"documents", label:t("documents"), icon:FileText },
     { view:"clients", label:t("clients"), icon:Users },
-    { view:"messages", label:t("messages"), icon:MessageCircle },
+    { view:"messages", label:t("messages") + (unreadChats ? ` (${unreadChats})` : ""), icon:MessageCircle },
 
     { view:"payments", label:t("payments"), icon:DollarSign }
   ];

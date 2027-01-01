@@ -20,6 +20,7 @@ export const stateKey = (state, inProgress) =>
     waiting_acceptance: "chatWaitingAcceptance",
     waiting_payment: "chatWaitingPayment",
     unknown: "chatUnknown",
+    refund_review: "chatRefundReview",
     paused: "chatPaused",
     open: inProgress ? "chatInProgress" : "chatAvailable",
     follow_up: "chatFollowUp",

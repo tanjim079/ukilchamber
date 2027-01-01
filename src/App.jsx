@@ -11,6 +11,7 @@ import HelpCenter from "./components/support/HelpCenter";
 import Home from "./pages/Home";
 import { NotificationProvider } from "./contexts/NotificationContext";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { useInbox } from "./hooks/useChats";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import './App.css';
 import AuthCallback from "./pages/AuthCallback"
@@ -90,6 +91,9 @@ const OldChatLink = () => {
 };
 const OldMessageLink = () => <Navigate to={`/lawyers/${useParams().id}`} replace />;
 
+// Listens for new messages while somebody is signed in, whatever page is open
+const LiveInbox = () => { useInbox(); return null; };
+
 // Money pages are for admins with that right. The database refuses everybody else as well.
 const FinanceRoute = ({ children }) => (useAuth().account?.finance ? children : <Navigate to="/admin/dashboard" replace />);
 
@@ -99,6 +103,7 @@ const App = () => {
       <LanguageProvider>
         <ErrorBoundary>
         <AuthProvider>
+          <LiveInbox />
           <NotificationProvider>
             <Suspense fallback={<PageSpinner />}>
             <Routes>
