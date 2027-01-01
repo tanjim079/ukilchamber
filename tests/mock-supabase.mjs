@@ -132,6 +132,7 @@ export function createMockSupabase() {
   };
   let log = [],
     fail = {},
+    answer = {},
     delay = {},
     empty = [],
     confirmEmail = false;
@@ -279,7 +280,7 @@ export function createMockSupabase() {
       const admin = db.admins.find((x) => x.user_id === me);
       const l = db.lawyers.find((x) => x.id === me);
       const c = db.clients.find((x) => x.id === me);
-      if (admin) return { data: { role: admin.role } };
+      if (admin) return { data: { role: admin.role, ...((admin.role === 'super_admin' || admin.can_manage_money) && { finance: true }) } };
       if (l)
         return {
           data: {
@@ -333,6 +334,27 @@ export function createMockSupabase() {
       const b = db.bookings.find((x) => x.id === a.p_booking_id && [x.client_id, x.lawyer_id].includes(me));
       return { data: b ? { ...showRow(b, me), events: db.booking_events.filter((e) => e.booking_id === b.id) } : null };
     },
+    // A page or answer that a test needs is set with /_set { answer: { 'POST /rest/v1/rpc/name': ... } }.
+    my_payments: (a, me) => cut(
+      db.bookings.filter((b) => b.client_id === me && b.payment_verified_at).map((b) => ({
+        id: `pay-${b.id}`, booking_id: b.id, ref: refOf(b), lawyer_name: names(b).lawyer_name, booking_date: b.booking_date, booking_time: b.booking_time,
+        tran_id: `UC-${b.id}`, amount: b.fee_amount, currency: 'BDT', method: 'Test', state: 'verified', started_at: b.created_at, verified_at: b.payment_verified_at, receipt: true, refunds: [],
+      })), a),
+    payment_receipt: () => ({ data: null }),
+    admin_payments: (a) => cut([], a),
+    admin_issues: (a) => cut([], a),
+    admin_payment: () => ({ data: null }),
+    admin_financial_summary: (a) => ({
+      data: {
+        environment: a.p_environment || 'mock', gross_verified: 0, gross_count: 0, for_bookings: 0, completed: 0, not_completed: 0, unassigned: 0, held: 0, refunded: 0, refund_pending: 0, open_amount: 0, open_count: 0,
+        old_amount: 0, old_count: 0, commission: null, platform_profit: null, lawyer_payable: null, paid_out: null, commission_configured: false, ledger: {}, ledger_balanced: true,
+        open_issues: 0, waiting_decisions: 0, refunds_to_decide: 0, refunds_to_send: 0, refunds_enabled: true,
+      },
+    }),
+    decide_held_payment: () => ({ data: 'applied' }),
+    open_refund: () => ({ data: crypto.randomUUID() }),
+    resolve_unclear_refund: () => ({ data: null }),
+    resolve_issue: () => ({ data: null }),
     my_earnings(a, me) {
       const paid = db.bookings.filter((b) => b.lawyer_id === me && b.payment_status === 'paid');
       const sum = (rows) => rows.reduce((n, b) => n + Number(b.fee_amount || 0), 0);
@@ -344,7 +366,7 @@ export function createMockSupabase() {
           not_completed_total: sum(kept.filter((b) => ['confirmed', 'in_progress'].includes(bookingState(b)))),
           not_accepted_total: sum(kept.filter((b) => bookingState(b) === 'pending')),
           refund_pending_total: sum(ok.filter((b) => paymentState(b) === 'refund_pending')), refunded_total: sum(ok.filter((b) => paymentState(b) === 'refunded')),
-          unverified_count: paid.length - ok.length, amount_missing_count: ok.filter((b) => !b.fee_amount).length, settled_total: null,
+          after_partial_refund_total: 0, commission: null, payable: null, unverified_count: paid.length - ok.length, amount_missing_count: ok.filter((b) => !b.fee_amount).length, settled_total: null,
         },
       };
     },
@@ -608,6 +630,7 @@ export function createMockSupabase() {
         fail = J.fail || {};
         delay = J.delay || {};
         empty = J.empty || [];
+        answer = J.answer || {};
         confirmEmail = J.confirmEmail || false;
         return s(200, {});
       }
@@ -624,6 +647,7 @@ export function createMockSupabase() {
       if (fail[k] === 'network') return q.socket.destroy();
       // A status, or a whole error such as { status: 400, message: 'slot_taken' }
       if (fail[k]) return s(fail[k].status || fail[k], { code: 'X', message: 'injected failure', ...fail[k] });
+      if (k in answer) return s(200, answer[k]);
       let e;
       try {
         e = JSON.parse(
