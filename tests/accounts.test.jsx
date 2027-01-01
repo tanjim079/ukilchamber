@@ -254,3 +254,27 @@ describe('lawyer status', () => {
     expect(screen.queryByText('Test Lawyer')).toBeNull();
   });
 });
+
+describe('logout', () => {
+  const logout = async () => {
+    if (!screen.queryByText('লগআউট')) await userEvent.click(await screen.findByText('C', { selector: 'nav *' }));
+    await userEvent.click(screen.getAllByText('লগআউট')[0]);
+  };
+
+  it('says so when the server cannot be reached, and works on the next try', async () => {
+    vi.stubGlobal('alert', vi.fn());
+    await signIn('client');
+    await show('/profile');
+    await api.set({ fail: { 'POST /auth/v1/logout': 503 } });
+    await logout();
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringContaining('এখনও লগইন আছেন')));
+    await api.set({});
+    await show('/profile');
+    await logout();
+    await at('/');
+    const { supabase } = await import('../src/services/supabaseClient');
+    await waitFor(async () => expect((await supabase.auth.getSession()).data.session).toBeNull());
+    expect(alert).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+});

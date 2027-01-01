@@ -11,6 +11,7 @@ export const translations = {
     login: 'Login',
     signup: 'Sign Up',
     logout: 'Logout',
+    logoutFailed: 'You are still logged in. Check your connection and log out again.',
     dashboard: 'Dashboard',
 
     // Hero Section
@@ -439,6 +440,7 @@ export const translations = {
     login: 'লগইন',
     signup: 'সাইন আপ',
     logout: 'লগআউট',
+    logoutFailed: 'আপনি এখনও লগইন আছেন। সংযোগ দেখে আবার লগআউট করুন।',
     dashboard: 'ড্যাশবোর্ড',
 
     // Hero Section

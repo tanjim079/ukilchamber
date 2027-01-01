@@ -1,4 +1,5 @@
 import { useCallback, useState, useEffect, useContext, createContext, useRef } from "react";
+import { useTranslation } from "../hooks/useTranslation";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../services/supabaseClient";
 import { getAccount, isOutdated, registerProfile } from "../services/accountService";
@@ -19,6 +20,7 @@ export const AuthProvider = ({ children }) => {
   // True after the session ended without pressing "log out" here.
   const [sessionEnded, setSessionEnded] = useState(false);
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const currentId = useRef(null);
   const leaving = useRef(false);
   const lastAsk = useRef(0);
@@ -134,9 +136,9 @@ export const AuthProvider = ({ children }) => {
     leaving.current = true;
     navigate("/");
     const { error } = await supabase.auth.signOut();
-    // Offline, the session is still there. Saying "logged out" would be wrong on a shared computer.
-    if (error) console.error("Logout error:", error);
     leaving.current = false;
+    // Offline, the session is still there. On a shared computer the person must know.
+    if (error) alert(t("logoutFailed"));
   };
 
   const known = account.userId === userId && account.state !== "loading";
