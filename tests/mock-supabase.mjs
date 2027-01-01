@@ -348,9 +348,13 @@ export function createMockSupabase() {
       data: {
         environment: a.p_environment || 'mock', gross_verified: 0, gross_count: 0, for_bookings: 0, completed: 0, not_completed: 0, unassigned: 0, held: 0, refunded: 0, refund_pending: 0, open_amount: 0, open_count: 0,
         old_amount: 0, old_count: 0, commission: null, platform_profit: null, lawyer_payable: null, paid_out: null, commission_configured: false, ledger: {}, ledger_balanced: true,
-        open_issues: 0, waiting_decisions: 0, refunds_to_decide: 0, refunds_to_send: 0, refunds_enabled: true,
+        open_issues: 0, waiting_decisions: 0, refunds_to_decide: 0, refunds_to_send: 0, refunds_to_check: 0, refunds_enabled: true, held_now: 0, refunded_in_period: 0, refunded_in_period_count: 0, old_open_issues: 0, ledger_bad_entries: 0, jobs: {},
+        cohort: { completed: 0, not_completed: 0, ended: 0, unassigned: 0, held: 0, refund_pending: 0, refunded: 0 },
       },
     }),
+    admin_ledger_days: () => ({ data: [] }),
+    record_manual_refund: () => ({ data: null }),
+    confirm_refund_by_hand: () => ({ data: null }),
     decide_held_payment: () => ({ data: 'applied' }),
     open_refund: () => ({ data: crypto.randomUUID() }),
     resolve_unclear_refund: () => ({ data: null }),
@@ -366,7 +370,7 @@ export function createMockSupabase() {
           not_completed_total: sum(kept.filter((b) => ['confirmed', 'in_progress'].includes(bookingState(b)))),
           not_accepted_total: sum(kept.filter((b) => bookingState(b) === 'pending')),
           refund_pending_total: sum(ok.filter((b) => paymentState(b) === 'refund_pending')), refunded_total: sum(ok.filter((b) => paymentState(b) === 'refunded')),
-          after_partial_refund_total: 0, commission: null, payable: null, unverified_count: paid.length - ok.length, amount_missing_count: ok.filter((b) => !b.fee_amount).length, settled_total: null,
+          ended_total: 0, beside_refund_total: 0, after_partial_refund_total: 0, commission: null, payable: null, unverified_count: paid.length - ok.length, amount_missing_count: ok.filter((b) => !b.fee_amount).length, settled_total: null,
         },
       };
     },

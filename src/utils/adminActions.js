@@ -16,6 +16,8 @@ const ACTIONS = {
   payment_dismiss: "actionPaymentDismiss",
   refund_opened: "actionRefundOpened",
   refund_sent: "actionRefundSent",
+  refund_sent_by_hand: "actionRefundSentByHand",
+  refund_confirmed_by_hand: "actionRefundConfirmedByHand",
   refund_found: "actionRefundFound",
   refund_not_sent: "actionRefundNotSent",
   issue_resolved: "actionIssueResolved",

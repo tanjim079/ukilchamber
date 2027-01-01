@@ -50,8 +50,11 @@ const Payments = () => {
       <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
         {[
           ["earn_not_completed", bdt(e.not_completed_total)],
+          ...(e.not_accepted_total > 0 ? [["earn_not_accepted", bdt(e.not_accepted_total)]] : []),
           ["earn_verified", bdt(e.verified_total)],
+          ...(e.ended_total > 0 ? [["earn_ended", bdt(e.ended_total), "earn_after_partial_note"]] : []),
           ["earn_refund_pending", bdt(e.refund_pending_total)],
+          ...(e.beside_refund_total > 0 ? [["earn_beside_refund", bdt(e.beside_refund_total), "earn_after_partial_note"]] : []),
           ["earn_refunded", bdt(e.refunded_total)],
           ...(e.after_partial_refund_total > 0 ? [["earn_after_partial", bdt(e.after_partial_refund_total), "earn_after_partial_note"]] : []),
           ["earn_commission", e.commission === null || e.commission === undefined ? t("notDecided") : bdt(e.commission), "earn_commission_note"],

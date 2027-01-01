@@ -65,7 +65,7 @@ const TransactionDetails = ({ id, onClose }) => {
             {[
               ["amount", bdt(p.amount, t("amountNotRecorded"))], ["earn_refunded", refunded > 0 && bdt(refunded)], ["transaction", p.tran_id], ["bankReference", p.bank_tran_id], ["validationId", p.val_id],
               ["paymentMethod", p.method], ["gatewayMode", p.environment && t(`env_${p.environment}`)], ["riskLevel", p.risk_level], ["bookingRef", p.ref], ["clientLabel", p.client_name], ["lawyerLabel", p.lawyer_name],
-              ["startedOn", formatDate(p.started_at, true)], ["verifiedOn", p.verified_at && formatDate(p.verified_at, true)], ["lastChecked", p.last_checked_at && formatDate(p.last_checked_at, true)], ["lastAnswer", p.last_answer],
+              ["startedOn", formatDate(p.started_at, true)], ["gatewayTime", p.paid_at], ["verifiedOn", p.verified_at && formatDate(p.verified_at, true)], ["lastChecked", p.last_checked_at && formatDate(p.last_checked_at, true)], ["lastAnswer", p.last_answer],
             ].filter(([, v]) => v).map(([key, v]) => <div key={key} className="contents"><dt className="text-gray-600">{t(key)}</dt><dd className="break-all min-w-0">{v}</dd></div>)}
           </dl>
           {p.state === "old" && <p className="bg-yellow-50 rounded px-3 py-2">{t("oldPaymentHelp")}</p>}
@@ -76,7 +76,7 @@ const TransactionDetails = ({ id, onClose }) => {
           </div>
           {p.refunds.length > 0 && (
             <Section title={t("refund")}>
-              <ul className="space-y-1">{p.refunds.map((r) => <li key={r.id}>{t(`refund_${r.status}`)} · {bdt(r.amount, t("amountNotRecorded"))} · {t(`cause_${r.cause}`)}{r.provider_ref && ` · ${r.provider_ref}`}</li>)}</ul>
+              <ul className="space-y-1">{p.refunds.map((r) => <li key={r.id}>{t(`refund_${r.status}`)} · {bdt(r.amount, t("amountNotRecorded"))} · {t(`cause_${r.cause}`)}{r.provider_ref && ` · ${r.provider_ref}`}{r.attention && ` · ${t(`refundAttention_${r.attention}`)}`}</li>)}</ul>
             </Section>
           )}
           {p.ledger.length > 0 && (

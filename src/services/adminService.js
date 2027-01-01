@@ -37,7 +37,7 @@ export const getBookings = ({ view, number, size, ...filter }) => call("admin_bo
 // kind: "cancellation" or "reschedule"
 export const getRequests = ({ kind, status, number, size, ...filter }) =>
   call("admin_requests", { p_kind: kind, p_status: status || null, ...dates(filter), ...range(number, size) });
-export const getRefunds = ({ status, number, size, ...filter }) => call("admin_refunds", { p_status: status || null, ...dates(filter), ...range(number, size) });
+export const getRefunds = ({ status, environment, number, size, ...filter }) => call("admin_refunds", { p_status: status || null, p_environment: environment || null, ...dates(filter), ...range(number, size) });
 
 export const decideCancellation = (id, approve, reason) => call("decide_cancellation", { p_request_id: id, p_approve: approve, p_reason: reason });
 // Records a decision. Nothing here sends money.
@@ -45,11 +45,13 @@ export const reviewRefund = (id, from, to, reason, amount) =>
   call("review_refund", { p_case_id: id, p_from: from, p_to: to, p_reason: reason || null, p_amount: amount ?? null });
 
 // Money. Only the super admin and admins with that right get an answer.
-export const getTransactions = ({ status, number, size, ...filter }) => call("admin_payments", { p_state: status || null, ...dates(filter), ...range(number, size) });
+// by: "verified" makes the days mean the day of the confirmation instead of the start
+export const getTransactions = ({ status, environment, by, number, size, ...filter }) => call("admin_payments", { p_state: status || null, p_environment: environment || null, p_by: by === "verified" ? by : "started", ...dates(filter), ...range(number, size) });
 export const getTransaction = (id) => call("admin_payment", { p_id: id });
-export const getIssues = ({ status, kind, from, to, number, size }) =>
-  call("admin_issues", { p_status: status || null, p_kind: kind || null, p_from: from || null, p_to: to || null, ...range(number, size) });
+export const getIssues = ({ status, kind, environment, from, to, number, size }) =>
+  call("admin_issues", { p_status: status || null, p_kind: kind || null, p_environment: environment || null, p_from: from || null, p_to: to || null, ...range(number, size) });
 export const getFinance = ({ environment, from, to }) => call("admin_financial_summary", { p_environment: environment || null, p_from: from || null, p_to: to || null });
+export const getLedgerDays = ({ environment, from, to }) => call("admin_ledger_days", { p_environment: environment, p_from: from || null, p_to: to || null });
 // action: "accept", "refund" or "dismiss"
 export const decidePayment = (id, action, reason) => call("decide_held_payment", { p_payment_id: id, p_action: action, p_reason: reason });
 export const openRefund = (paymentId, reason) => call("open_refund", { p_payment_id: paymentId, p_reason: reason });
@@ -57,5 +59,8 @@ export const openRefund = (paymentId, reason) => call("open_refund", { p_payment
 export const resolveRefund = (caseId, action, reference, reason) =>
   call("resolve_unclear_refund", { p_case_id: caseId, p_action: action, p_provider_ref: reference || null, p_reason: reason });
 export const resolveIssue = (id, reason) => call("resolve_issue", { p_issue_id: id, p_reason: reason });
+// A refund that was sent in the gateway's merchant panel, and the proof that it is finished
+export const recordManualRefund = (caseId, reference, reason) => call("record_manual_refund", { p_case_id: caseId, p_provider_ref: reference || null, p_reason: reason });
+export const confirmRefundByHand = (caseId, evidence) => call("confirm_refund_by_hand", { p_case_id: caseId, p_evidence: evidence });
 // action: "remind" or "not_held"
 export const resolveOverdue = (id, action, reason) => call("resolve_overdue", { p_booking_id: id, p_action: action, p_reason: reason });

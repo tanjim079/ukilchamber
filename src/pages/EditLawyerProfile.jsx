@@ -11,6 +11,7 @@ import SlotPicker from '../components/booking/SlotPicker'
 import { useQueryClient } from '@tanstack/react-query'
 import { getBookings } from '../services/bookingService'
 import { hoursProblem, outsideHours } from '../utils/availability'
+import { PAYABLE } from '../utils/money'
 
 const EditLawyerProfile = () => {
 
@@ -102,6 +103,11 @@ setOutside([])
 const problem = hoursProblem(availability, minutes)
 if(problem){
 setSaveResult(problem)
+return
+}
+// A fee nobody can pay online would only lead to refused bookings.
+if(Number(fee) > 0 && (Number(fee) < PAYABLE.min || Number(fee) > PAYABLE.max || !/^\d+(\.\d{1,2})?$/.test(String(fee)))){
+setSaveResult('feeRange')
 return
 }
 
@@ -303,9 +309,14 @@ className="w-full border p-2 rounded mt-2"
 <input
 type="number"
 value={fee}
+min={PAYABLE.min}
+max={PAYABLE.max}
+step="0.01"
+aria-describedby="fee-help"
 onChange={(e)=>setFee(e.target.value)}
 className="w-full border p-2 rounded mt-2"
 />
+<p id="fee-help" className="text-xs text-gray-600 mt-1">{t("feeRange")}</p>
 
 </div>
 

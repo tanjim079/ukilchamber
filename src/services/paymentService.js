@@ -18,5 +18,7 @@ export async function initiatePayment(bookingId) {
 
 // { result }: what the gateway answered and the database made of it
 export const checkPayment = (tranId) => ask("payment-admin", { action: "check_payment", tran_id: tranId });
+// Asks the gateway about everything that is due, like the scheduled job
+export const checkDue = () => ask("payment-admin", { action: "check_due" });
 export const sendRefund = (caseId) => ask("payment-admin", { action: "send_refund", case_id: caseId });
 export const checkRefund = (caseId) => ask("payment-admin", { action: "check_refund", case_id: caseId });
