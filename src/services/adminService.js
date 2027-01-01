@@ -27,3 +27,21 @@ export const getActivity = async ({ number, size }) => page(await call("admin_ac
 // from: the status on screen. If another admin was faster, the database refuses.
 export const reviewLawyer = (id, from, to, reason) =>
   call("review_lawyer", { p_lawyer_id: id, p_from: from, p_to: to, p_reason: reason || null });
+
+// Bookings: these functions count and page in the database and give { rows, total }.
+const dates = ({ from, to, search }) => ({ p_search: search || null, p_from: from || null, p_to: to || null });
+
+export const getBookingCounts = () => call("admin_booking_counts");
+export const getBooking = (id) => call("admin_booking", { p_booking_id: id });
+export const getBookings = ({ view, number, size, ...filter }) => call("admin_bookings", { p_view: view || "all", ...dates(filter), ...range(number, size) });
+// kind: "cancellation" or "reschedule"
+export const getRequests = ({ kind, status, number, size, ...filter }) =>
+  call("admin_requests", { p_kind: kind, p_status: status || null, ...dates(filter), ...range(number, size) });
+export const getRefunds = ({ status, number, size, ...filter }) => call("admin_refunds", { p_status: status || null, ...dates(filter), ...range(number, size) });
+
+export const decideCancellation = (id, approve, reason) => call("decide_cancellation", { p_request_id: id, p_approve: approve, p_reason: reason });
+// Records a decision. Nothing here sends money.
+export const reviewRefund = (id, from, to, reason, amount) =>
+  call("review_refund", { p_case_id: id, p_from: from, p_to: to, p_reason: reason || null, p_amount: amount ?? null });
+// action: "remind" or "not_held"
+export const resolveOverdue = (id, action, reason) => call("resolve_overdue", { p_booking_id: id, p_action: action, p_reason: reason });

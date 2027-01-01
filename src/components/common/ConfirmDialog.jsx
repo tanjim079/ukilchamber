@@ -4,9 +4,10 @@ import StatusMessage from "./StatusMessage";
 
 // Asks before something that cannot simply be undone. The native dialog element keeps
 // the keyboard inside, closes on Escape and returns focus afterwards.
-// askReason: show a text field and refuse an empty one
+// askReason: show a text field and refuse an empty one; "optional" allows it to stay empty
+// children: more fields of the form
 // onConfirm(reason): may reject; the dialog then stays open and shows errorText(error)
-const ConfirmDialog = ({ title, text, confirmLabel, danger = false, askReason = false, onConfirm, onClose, errorText }) => {
+const ConfirmDialog = ({ title, text, confirmLabel, danger = false, askReason = false, onConfirm, onClose, errorText, children }) => {
   const { t } = useTranslation();
   const ref = useRef(null);
   const [reason, setReason] = useState("");
@@ -22,7 +23,7 @@ const ConfirmDialog = ({ title, text, confirmLabel, danger = false, askReason = 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (busy) return;
-    if (askReason && !reason.trim()) return setProblem(t("reasonRequired"));
+    if (askReason === true && !reason.trim()) return setProblem(t("reasonNeeded"));
     setBusy(true);
     setProblem(null);
     try {
@@ -40,14 +41,15 @@ const ConfirmDialog = ({ title, text, confirmLabel, danger = false, askReason = 
       ref={ref}
       aria-labelledby="confirm-title"
       onCancel={(e) => { e.preventDefault(); if (!busy) onClose(); }}
-      className="rounded-lg shadow-xl p-6 w-[calc(100%-2rem)] max-w-md backdrop:bg-black/50"
+      className="rounded-lg shadow-xl p-6 w-[calc(100%-2rem)] max-w-md max-h-[90vh] overflow-y-auto backdrop:bg-black/50"
     >
       <form onSubmit={handleSubmit}>
         <h2 id="confirm-title" className="text-xl font-bold mb-2">{title}</h2>
         <p className="text-gray-600 mb-4">{text}</p>
+        {children}
         {askReason && (
           <div className="mb-4">
-            <label htmlFor="confirm-reason" className="block text-sm font-medium text-gray-700 mb-1">{t("reasonLabel")}</label>
+            <label htmlFor="confirm-reason" className="block text-sm font-medium text-gray-700 mb-1">{t(askReason === true ? "reasonLabel" : "optionalReason")}</label>
             <textarea
               id="confirm-reason"
               value={reason}
@@ -61,7 +63,7 @@ const ConfirmDialog = ({ title, text, confirmLabel, danger = false, askReason = 
         {problem && <StatusMessage className="mb-4">{problem}</StatusMessage>}
         <div className="flex flex-wrap justify-end gap-3">
           <button type="button" onClick={onClose} disabled={busy} className="px-4 py-2 border rounded-md hover:bg-gray-100 disabled:opacity-50">
-            {t("cancel")}
+            {t("close")}
           </button>
           <button
             type="submit"

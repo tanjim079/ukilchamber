@@ -21,6 +21,9 @@ export function useListParams() {
   return {
     search: params.get("q") || "",
     status: params.get("status") || "",
+    get: (key) => params.get(key) || "",
+    setFilter: (key, value) => set({ [key]: value, page: null }),
+    clear: () => setParams({}),
     pager: { number, size, onPage: (page) => set({ page: page > 1 && page }), onSize: (n) => set({ size: n, page: null }) },
     setSearch: (q) => set({ q, page: null }),
     setStatus: (status) => set({ status, page: null }),

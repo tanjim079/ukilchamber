@@ -1,5 +1,8 @@
+import { booking } from "./booking";
+
 export const translations = {
   en: {
+    ...booking.en,
     loginAsLawyerLink: "Login as Lawyer",
 
     // Navigation
@@ -336,7 +339,7 @@ export const translations = {
     noAcceptedConsultations: "No accepted consultations",
     noRejectedConsultations: "No rejected consultations",
     markCompleted: "Mark as completed",
-    markCompletedText: "The client can still write to you for 7 days after this. You cannot undo it.",
+    markCompletedText: "Mark this consultation as completed? The client will receive seven days of follow-up communication from the completion time.",
     myClients: "My Clients",
     noClientsYet: "No clients yet",
     totalConsultations: "Total Consultations",
@@ -430,6 +433,7 @@ export const translations = {
     actionSuspended: "Lawyer suspended",
   },
   bn: {
+    ...booking.bn,
 
     // Navigation
     home: 'হোম',
@@ -759,7 +763,7 @@ export const translations = {
     noAcceptedConsultations: "কোনো গৃহীত পরামর্শ নেই",
     noRejectedConsultations: "কোনো প্রত্যাখ্যাত পরামর্শ নেই",
     markCompleted: "সম্পন্ন হিসেবে চিহ্নিত করুন",
-    markCompletedText: "এরপর ক্লায়েন্ট আরও ৭ দিন আপনাকে লিখতে পারবেন। এটি আর ফেরানো যাবে না।",
+    markCompletedText: "পরামর্শটি সম্পন্ন হিসেবে চিহ্নিত করবেন? সম্পন্ন করার সময় থেকে ক্লায়েন্ট সাত দিন ফলো-আপ যোগাযোগের সুযোগ পাবেন।",
     myClients: "আমার ক্লায়েন্ট",
     noClientsYet: "এখনো কোনো ক্লায়েন্ট নেই",
     totalConsultations: "মোট পরামর্শ",

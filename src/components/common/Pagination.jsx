@@ -1,3 +1,4 @@
+import { useTranslation } from '../../hooks/useTranslation';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -14,6 +15,7 @@ const Pagination = ({
   onPageSizeChange,
   pageSizeOptions = [10, 25, 50, 100],
 }) => {
+  const { t } = useTranslation();
   // Generate page numbers to display
   const getPageNumbers = () => {
     const pages = [];
@@ -55,9 +57,10 @@ const Pagination = ({
   return (
     <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-4">
       <div className="flex items-center gap-2 text-sm text-gray-600">
-        <span>Show</span>
+        <span>{t('show')}</span>
         <select
           className="border rounded-md px-2 py-1"
+          aria-label={t('perPage')}
           value={pageSize}
           onChange={(e) => onPageSizeChange(Number(e.target.value))}
         >
@@ -68,16 +71,17 @@ const Pagination = ({
           ))}
         </select>
         <span>
-          items per page | Showing {Math.min((currentPage - 1) * pageSize + 1, totalItems)} to{' '}
-          {Math.min(currentPage * pageSize, totalItems)} of {totalItems} items
+          {t('perPage')} | {Math.min((currentPage - 1) * pageSize + 1, totalItems)}–{Math.min(currentPage * pageSize, totalItems)},{' '}
+          {t('ofTotal')} {totalItems}
         </span>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-2">
         {/* First Page */}
         <button
           className="p-2 rounded-md hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={() => onPageChange(1)}
+          aria-label={t('pageFirst')}
           disabled={currentPage === 1}
         >
           <ChevronDoubleLeftIcon className="h-5 w-5" />
@@ -87,6 +91,7 @@ const Pagination = ({
         <button
           className="p-2 rounded-md hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={() => onPageChange(currentPage - 1)}
+          aria-label={t('pagePrevious')}
           disabled={currentPage === 1}
         >
           <ChevronLeftIcon className="h-5 w-5" />
@@ -116,6 +121,7 @@ const Pagination = ({
         <button
           className="p-2 rounded-md hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={() => onPageChange(currentPage + 1)}
+          aria-label={t('pageNext')}
           disabled={currentPage === totalPages}
         >
           <ChevronRightIcon className="h-5 w-5" />
@@ -125,6 +131,7 @@ const Pagination = ({
         <button
           className="p-2 rounded-md hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={() => onPageChange(totalPages)}
+          aria-label={t('pageLast')}
           disabled={currentPage === totalPages}
         >
           <ChevronDoubleRightIcon className="h-5 w-5" />

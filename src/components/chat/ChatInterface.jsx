@@ -254,7 +254,7 @@ const ChatInterface = ({ conversationId, userId, conversation, writable = true, 
           type="button"
           onClick={openFilePicker}
           disabled={sending}
-          aria-label="Attach a document"
+          aria-label={t("attachDocument")}
           className="p-3 -m-1 text-gray-600 hover:text-blue-600"
         >
           <Paperclip size={20} />
@@ -275,7 +275,8 @@ const ChatInterface = ({ conversationId, userId, conversation, writable = true, 
           value={text}
           onChange={(e) => setText(e.target.value)}
           readOnly={sending}
-          placeholder="Type a message..."
+          placeholder={t("typeMessage")}
+          aria-label={t("typeMessage")}
           className="flex-1 min-w-0 outline-none"
         />
 
@@ -287,7 +288,7 @@ const ChatInterface = ({ conversationId, userId, conversation, writable = true, 
           disabled={sending}
           className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
         >
-          {sending ? t("sending") : "Send"}
+          {sending ? t("sending") : t("send")}
         </button>
 
       </div>
@@ -300,7 +301,7 @@ const ChatInterface = ({ conversationId, userId, conversation, writable = true, 
       {writable && file && (
 
         <div className="text-sm text-gray-600 mt-2">
-          Attached: {file.name}
+          {t("attached")}: {file.name}
         </div>
 
       )}
