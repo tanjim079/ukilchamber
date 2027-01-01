@@ -101,7 +101,7 @@ const AdminFinance = () => {
         <div className={grid}>
           {card("fin_commission", money(m.commission), { note: "fin_commission_note" })}
           {card("fin_payable", money(m.lawyer_payable), { note: "fin_payable_note" })}
-          {card("fin_paid_out", bdt(m.paid_out, t("amountNotRecorded")), { note: "earn_settled_note" })}
+          {card("fin_paid_out", bdt(m.paid_out, t("amountNotRecorded")), { note: "fin_paid_out_note" })}
         </div>
       ))}
 
