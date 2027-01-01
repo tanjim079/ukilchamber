@@ -43,6 +43,15 @@ it('reads slot labels', () => {
   expect(isPastSlot(dhakaNow().date, 'noon')).toBe(true); // unreadable: do not offer it today
 });
 
+it('reads only times that exist on a 12-hour clock', () => {
+  const times = { '12:00 AM': 0, '1:00 AM': 60, '09:00 AM': 540, '12:00 PM': 720, '3:30 PM': 930, '11:59 PM': 1439, ' 9:00am ': 540 };
+  for (const [text, minutes] of Object.entries(times)) expect(slotMinutes(text), text).toBe(minutes);
+  for (const text of ['00:00 PM', '13:00 PM', '12:60 AM', '9:99 AM', '9:00', 'noon', '', null, undefined, 540])
+    expect(slotMinutes(text), String(text)).toBeNull();
+  // A time nobody can read is never offered as free.
+  expect(isPastSlot('2027-01-11', '13:00 PM', new Date('2027-01-10T21:00:00Z'))).toBe(true);
+});
+
 it('recognises real dates only', () => {
   expect(isRealDate('2028-02-29')).toBe(true);
   for (const bad of ['', '2027-02-29', '2027-13-01', '27-1-1', 'x']) expect(isRealDate(bad)).toBe(false);

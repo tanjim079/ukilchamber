@@ -33,9 +33,9 @@ export function dayName(date) {
   return DAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
 }
 
-// "9:00 AM" -> 540, or null when it is not a time
+// "9:00 AM" -> 540, or null when it is not a time on a 12-hour clock ("13:00 PM", "9:99 AM")
 export function slotMinutes(slot) {
-  const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(slot?.trim() || "");
+  const match = /^(0?[1-9]|1[0-2]):([0-5]\d)\s*(AM|PM)$/i.exec(typeof slot === "string" ? slot.trim() : "");
   if (!match) return null;
   const hour = (Number(match[1]) % 12) + (match[3].toUpperCase() === "PM" ? 12 : 0);
   return hour * 60 + Number(match[2]);
