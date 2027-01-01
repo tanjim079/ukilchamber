@@ -28,11 +28,11 @@ afterAll(() => api.stop());
 
 it('stores where the file is, never a public address', async () => {
   await show(`/chat/${IDS.conversation}`);
-  await screen.findByPlaceholderText('Type a message...');
+  await screen.findByPlaceholderText('বার্তা লিখুন...');
   const file = new File(['x'], 'my case.PDF', { type: 'application/pdf' });
   // user-event compares endings case-sensitively, browsers do not
   await userEvent.setup({ applyAccept: false }).upload(document.querySelector('input[type=file]'), file);
-  await userEvent.click(screen.getByText('Send'));
+  await userEvent.click(screen.getByText('পাঠান'));
   await waitFor(async () => expect((await api.db()).documents.at(-1).file_name).toBe('my case.PDF'));
   const { messages, documents } = await api.db();
   for (const row of [messages.at(-1), documents.at(-1)]) {

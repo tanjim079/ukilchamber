@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { waitFor } from '@testing-library/dom';
+import { waitFor, within } from '@testing-library/dom';
 import { hide, IDS, screen, show, signIn, signOut, startBackend, userEvent } from './helpers';
 
 let api;
@@ -77,12 +77,12 @@ describe('lawyer pages', () => {
   it('reports a failed profile save, and a successful one', async () => {
     await signIn('lawyer');
     await show('/lawyer/edit-profile');
-    await screen.findByText('Save Profile');
+    await screen.findByText('প্রোফাইল সংরক্ষণ করুন');
     await api.set({ fail: { 'PATCH /rest/v1/lawyers': 500 } });
-    await userEvent.click(screen.getByText('Save Profile'));
+    await userEvent.click(screen.getByText('প্রোফাইল সংরক্ষণ করুন'));
     expect((await screen.findByRole('alert')).textContent).toMatch(saveFailed);
     await api.set({});
-    await userEvent.click(screen.getByText('Save Profile'));
+    await userEvent.click(screen.getByText('প্রোফাইল সংরক্ষণ করুন'));
     expect((await screen.findByRole('status')).textContent).toMatch('প্রোফাইল সংরক্ষণ হয়েছে');
   });
 
@@ -100,19 +100,21 @@ describe('lawyer pages', () => {
     await show('/lawyer/bookings');
     await api.set({ fail: { 'POST /rest/v1/rpc/answer_booking': 500 } });
     await userEvent.click(await screen.findByText('গ্রহণ করুন'));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/বুকিংয়ের অবস্থা বদলানো যায়নি/);
-    await waitFor(() => expect(screen.getByText('গ্রহণ করুন').disabled).toBe(false));
+    const button = within(document.querySelector('dialog')).getByText('গ্রহণ করুন');
+    await userEvent.click(button);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/কাজটি হয়নি/);
+    await waitFor(() => expect(button.disabled).toBe(false));
   });
 
   it('never shows zero earnings after a failed request', async () => {
     await signIn('lawyer');
-    await api.set({ fail: { 'POST /rest/v1/rpc/my_consultations': 500 } });
+    await api.set({ fail: { 'POST /rest/v1/rpc/my_earnings': 500 } });
     await show('/payments');
     await screen.findByRole('alert');
-    expect(screen.queryByText(/Total Earnings/)).toBeNull();
+    expect(screen.queryByText('সব যাচাই করা পেমেন্ট')).toBeNull();
     await api.set({});
     await userEvent.click(screen.getByText('আবার চেষ্টা করুন'));
-    expect((await screen.findByText(/Total Earnings/)).textContent).toContain('700 BDT');
+    expect((await screen.findByText('সব যাচাই করা পেমেন্ট')).parentElement.textContent).toContain('700 BDT');
   });
 });
 
@@ -131,6 +133,6 @@ it('the contact form accepts nothing and claims nothing', async () => {
 it('shows a payment warning in its own style', async () => {
   await signIn('client');
   await show('/profile?payment=cancelled');
-  const title = await screen.findByText('Payment Cancelled');
+  const title = await screen.findByText(/পেমেন্ট বাতিল হয়েছে/);
   expect(title.closest('.bg-yellow-50')).toBeTruthy();
 });

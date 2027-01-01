@@ -7,8 +7,6 @@ import { formatLeft, stateNow, timeLeft } from '../src/utils/chatState';
 let api;
 beforeAll(async () => {
   api = await startBackend();
-  window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
-  window.HTMLDialogElement.prototype.close = function () { this.open = false; };
 });
 beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}));
 afterEach(async () => {
@@ -25,7 +23,7 @@ const change = async (id, values) => {
 };
 const DAY = 864e5;
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
-const box = () => screen.queryByPlaceholderText('Type a message...');
+const box = () => screen.queryByPlaceholderText('বার্তা লিখুন...');
 const chat = `/chat/${IDS.conversation}`;
 
 it('measures the follow-up with the clock of the server', () => {
@@ -44,10 +42,10 @@ it('accepting and paying are shown as two separate facts', async () => {
   await change('b1', { payment_status: 'paid', payment_verified_at: ago(0) });
   await signIn('client');
   await show('/profile');
-  const row = () => within(document.body).getByText('2027-02-01').closest('tr');
+  const row = () => within(document.body).getByText('2027-02-01').closest('article');
   await screen.findByText('2027-02-01');
-  expect(row().textContent).toMatch(/Paid/);
-  expect(row().textContent).toMatch(/আইনজীবীর সম্মতির অপেক্ষায়/);
+  expect(row().textContent).toMatch(/পেমেন্ট যাচাই হয়েছে/);
+  expect(row().textContent).toMatch(/আইনজীবীর উত্তরের অপেক্ষায়/);
   expect(row().querySelector('a[href^="/chat"]')).toBeNull();
   hide();
   await signOut();
@@ -55,12 +53,18 @@ it('accepting and paying are shown as two separate facts', async () => {
   await signIn('lawyer');
   await show('/lawyer/bookings');
   await userEvent.click(await screen.findByText('গ্রহণ করুন'));
+  await userEvent.click(within(document.querySelector('dialog')).getByText('গ্রহণ করুন'));
   await waitFor(() => expect(row().querySelector('a[href^="/chat"]')).toBeTruthy());
 });
 
 it('a successful payment does not claim that the booking is accepted', async () => {
   await signIn('client');
-  await show('/profile?payment=success');
+  await show('/profile?payment=success&booking_id=b1');
+  expect((await screen.findByText(/যাচাইয়ের আগে কিছুই নিশ্চিত নয়/))).toBeTruthy();
+  await waitFor(() => expect(window.location.search).toBe('')); // a refresh does not repeat it
+  hide();
+  await change('b1', { status: 'pending', payment_status: 'paid', payment_verified_at: ago(0) });
+  await show('/profile?payment=success&booking_id=b1');
   expect(await screen.findByText(/আইনজীবীকে এখনো বুকিং গ্রহণ করতে হবে/)).toBeTruthy();
 });
 
@@ -83,6 +87,9 @@ it('only the lawyer can complete, and only after the start', async () => {
   hide();
   await change('b2', { booking_date: '2026-12-01' });
   await show('/dashboard', { state: { view: 'consultations' } });
+  // Started only when the lawyer says so
+  await userEvent.click(await screen.findByText('পরামর্শ শুরু করুন'));
+  await userEvent.click(within(document.querySelector('dialog')).getByText('পরামর্শ শুরু করুন', { selector: 'button' }));
   await screen.findByText('পরামর্শ চলছে');
   await userEvent.click(screen.getByText('সম্পন্ন হিসেবে চিহ্নিত করুন'));
   await userEvent.click(within(document.querySelector('dialog')).getByText('সম্পন্ন হিসেবে চিহ্নিত করুন', { selector: 'button' }));
@@ -108,7 +115,7 @@ it('a message the database refuses is not shown as sent', async () => {
   await waitFor(() => expect(box()).toBeTruthy());
   await userEvent.type(box(), 'too late');
   await api.set({ fail: { 'POST /rest/v1/messages': { status: 403, code: '42501', message: 'new row violates row-level security policy' } } });
-  await userEvent.click(screen.getByText('Send'));
+  await userEvent.click(screen.getByText('পাঠান'));
   expect((await screen.findByRole('alert')).textContent).toMatch(/কিছু পাঠানো হয়নি/);
   expect(box().value).toBe('too late');
 });
@@ -128,10 +135,10 @@ it('an answer lost on the way does not store the message twice', async () => {
     }
     return answer;
   });
-  await userEvent.click(screen.getByText('Send'));
+  await userEvent.click(screen.getByText('পাঠান'));
   await screen.findByRole('alert');
   expect(lost).toBe(true);
-  await userEvent.click(await screen.findByText('Send'));
+  await userEvent.click(await screen.findByText('পাঠান'));
   await waitFor(() => expect(box().value).toBe(''));
   expect((await api.db()).messages.filter((m) => m.content === 'exactly one')).toHaveLength(1);
 });
@@ -144,5 +151,5 @@ it.each([['notes.exe', 10, /PDF, JPG/], ['big.pdf', 10 * 1024 * 1024 + 1, /১�
   Object.defineProperty(file, 'size', { value: size });
   await userEvent.setup({ applyAccept: false }).upload(document.querySelector('input[type=file]'), file);
   expect((await screen.findByRole('alert')).textContent).toMatch(message);
-  expect(screen.queryByText(/Attached:/)).toBeNull();
+  expect(screen.queryByText(/যোগ করা হয়েছে:/)).toBeNull();
 });

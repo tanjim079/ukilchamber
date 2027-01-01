@@ -59,8 +59,8 @@ it('a lawyer opening /messages sees their client messages', async () => {
 it('logging out of the dashboard ends on the home page', async () => {
   await signIn('lawyer');
   await show('/dashboard');
-  expect(await screen.findByText('Welcome, Test Lawyer')).toBeTruthy();
-  await userEvent.click(screen.getByText('Logout'));
+  expect(await screen.findByText('স্বাগতম, Test Lawyer')).toBeTruthy();
+  await userEvent.click(screen.getByText('লগআউট'));
   await waitFor(() => expect(path()).toBe('/'));
 });
 

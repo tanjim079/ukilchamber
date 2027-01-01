@@ -68,7 +68,7 @@ it('a hold released by the server shows as expired and cannot be paid', async ()
     booking_date: '2027-06-01', booking_time: '9:00 AM', status: 'expired', payment_status: 'unpaid',
   });
   await show('/profile');
-  const row = (await screen.findByText('2027-06-01')).closest('tr');
-  expect(row.textContent).toMatch(/Time Expired/);
-  expect(row.querySelector('button')).toBeNull();
+  const row = (await screen.findByText('2027-06-01')).closest('article');
+  expect(row.textContent).toMatch(/মেয়াদ শেষ/);
+  expect([...row.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['বিস্তারিত দেখুন']);
 });

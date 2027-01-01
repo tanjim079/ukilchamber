@@ -41,7 +41,9 @@ export function createMockSupabase() {
     fee_amount: 700,
     accepted_at: s === 'accepted' ? now : null,
     payment_verified_at: p === 'paid' ? now : null,
+    consultation_started_at: null,
     consultation_completed_at: null,
+    status_reason: null,
   });
   const db = {
     admins: [{ user_id: A, role: 'super_admin' }],
@@ -122,6 +124,11 @@ export function createMockSupabase() {
       },
     ],
     payments: [],
+    booking_events: [],
+    booking_requests: [],
+    refund_cases: [],
+    lawyer_closures: [],
+    notifications: [],
   };
   let log = [],
     fail = {},
@@ -151,14 +158,18 @@ export function createMockSupabase() {
     lawyer_id: ['lawyers', 'lawyer_id'],
   };
   // The functions of the planned migration, with only the rules the pages need. The real
-  // rules are tested against a real database in production-work/phase2.
+  // rules are tested against a real database in production-work/phase3.
   const refused = (message) => ({ refused: message });
   const minutes = (x) => {
     const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(x);
     return ((m[1] % 12) + (/pm/i.test(m[3]) ? 12 : 0)) * 60 + Number(m[2]);
   };
+  const startsAt = (b) => new Date(`${b.booking_date}T00:00:00+06:00`).getTime() + minutes(b.booking_time) * 6e4;
+  const deadline = (b) => Math.min(new Date(b.created_at).getTime() + 108e5, startsAt(b));
   const isExpired = (b) =>
-    b.status === 'pending' && b.payment_status === 'unpaid' && Date.now() - new Date(b.created_at) > 108e5;
+    ['pending', 'accepted'].includes(b.status) && b.payment_status === 'unpaid' && Date.now() >= deadline(b);
+  const iso = () => new Date().toISOString();
+  const refOf = (b) => `UC-${b.id.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
   const nameOf = (x) => (x ? `${x.first_name} ${x.last_name}` : null);
   const missingOf = (l) =>
     ['first_name', 'last_name', 'phone', 'specialization', 'bar_number', 'experience'].filter((f) => !String(l[f] ?? '').trim());
@@ -172,6 +183,88 @@ export function createMockSupabase() {
     if (since >= WEEK) return 'expired';
     if (['rejected', 'suspended'].includes(db.lawyers.find((l) => l.id === b.lawyer_id).approval_status)) return 'paused';
     return b.consultation_completed_at ? 'follow_up' : 'open';
+  };
+  const bookingState = (b) => {
+    if (isExpired(b)) return 'expired';
+    if (b.status !== 'accepted') return b.status;
+    if (b.consultation_completed_at) return 'completed';
+    if (b.payment_status !== 'paid') return 'accepted';
+    if (!b.accepted_at || !b.payment_verified_at) return 'unknown';
+    return b.consultation_started_at ? 'in_progress' : 'confirmed';
+  };
+  const paymentState = (b) => {
+    const c = db.refund_cases.findLast((x) => x.booking_id === b.id);
+    if (c?.status === 'refunded') return 'refunded';
+    if (c && c.status !== 'rejected') return 'refund_pending';
+    return b.payment_status !== 'paid' ? 'unpaid' : b.payment_verified_at ? 'verified' : 'recorded';
+  };
+  const inView = (b, view) => {
+    const s = bookingState(b), ahead = startsAt(b) > Date.now();
+    switch (view) {
+      case 'all': return true;
+      case 'awaiting_payment': return s === 'accepted';
+      case 'unpaid': return ['pending', 'accepted'].includes(s) && b.payment_status === 'unpaid';
+      case 'upcoming': return s === 'confirmed' && ahead;
+      case 'today': return ['confirmed', 'in_progress'].includes(s) && b.booking_date === new Date(Date.now() + 216e5).toISOString().slice(0, 10);
+      case 'overdue': return ['confirmed', 'in_progress'].includes(s) && !ahead;
+      case 'held': return ['confirmed', 'in_progress', 'completed'].includes(s);
+      case 'follow_up': return s === 'completed' && chatState(b) === 'follow_up';
+      case 'history': return ['completed', 'rejected', 'cancelled', 'expired', 'unknown'].includes(s);
+      case 'previous': return !ahead;
+      case 'reschedule': return db.booking_requests.some((x) => x.booking_id === b.id && x.kind === 'reschedule' && x.status === 'pending');
+      case 'refunds': return db.refund_cases.some((x) => x.booking_id === b.id);
+      case 'payments': return b.payment_status === 'paid';
+      default: return s === view;
+    }
+  };
+  const names = (b) => ({
+    client_name: nameOf(db.clients.find((c) => c.id === b.client_id)),
+    lawyer_name: nameOf(db.lawyers.find((l) => l.id === b.lawyer_id)),
+  });
+  // One booking the way private.show gives it
+  const showRow = (b, me) => {
+    const s = bookingState(b), chat = chatState(b), client = b.client_id === me, n = names(b);
+    const live = ['pending', 'accepted', 'confirmed'].includes(s), ahead = startsAt(b) > Date.now();
+    const last = (kind) => db.booking_requests.findLast((x) => x.booking_id === b.id && x.kind === kind) || null;
+    const waiting = (kind) => last(kind)?.status === 'pending';
+    return {
+      booking_id: b.id, ref: refOf(b), conversation_id: db.conversations.find((c) => c.booking_id === b.id)?.id || null,
+      side: client ? 'Client' : 'Lawyer', other_name: client ? n.lawyer_name : n.client_name, ...n,
+      client_id: b.client_id, lawyer_id: b.lawyer_id, specialization: db.lawyers.find((l) => l.id === b.lawyer_id)?.specialization,
+      booking_date: b.booking_date, booking_time: b.booking_time, duration_minutes: b.duration_minutes || null,
+      status: s === 'expired' ? 'expired' : b.status, payment_status: b.payment_status, booking_state: s, payment_state: paymentState(b),
+      fee_amount: b.fee_amount ?? null, created_at: b.created_at, status_reason: b.status_reason || null,
+      payment_deadline_at: b.payment_status === 'unpaid' ? new Date(deadline(b)).toISOString() : null,
+      started_at: b.consultation_started_at || null, completed_at: b.consultation_completed_at,
+      chat_state: chat, in_progress: s === 'in_progress',
+      chat_expires_at: b.consultation_completed_at && new Date(new Date(b.consultation_completed_at).getTime() + WEEK).toISOString(),
+      can_answer: !client && s === 'pending' && ahead,
+      can_pay: client && b.payment_status === 'unpaid' && ['pending', 'accepted'].includes(s),
+      can_cancel: live && (client || s !== 'pending') && !waiting('cancellation'), cancel_needs_review: b.payment_status === 'paid',
+      can_reschedule: client && ['accepted', 'confirmed'].includes(s) && ahead && !waiting('reschedule') && !waiting('cancellation'),
+      can_start: !client && s === 'confirmed' && !ahead, can_complete: !client && ['confirmed', 'in_progress'].includes(s) && !ahead,
+      completion_overdue: inView(b, 'overdue'),
+      reschedule: last('reschedule'), cancellation: last('cancellation'), refund: db.refund_cases.findLast((x) => x.booking_id === b.id) || null,
+      checked_at: iso(),
+    };
+  };
+  const event = (b, name, by, reason = null, details = null) =>
+    db.booking_events.push({ id: db.booking_events.length + 1, booking_id: b.id, event: name, by, reason, details, created_at: iso() });
+  const tell = (to, kind, b) => db.notifications.unshift({ id: crypto.randomUUID(), user_id: to, kind, booking_id: b?.id || null, created_at: iso(), read: false });
+  const openRefund = (b, cause) =>
+    db.refund_cases.push({ id: crypto.randomUUID(), booking_id: b.id, cause, status: 'requested', amount: b.fee_amount, currency: 'BDT', decision_reason: null, requested_at: iso() });
+  const taken = (b, date, time) =>
+    db.bookings.some((x) => x.id !== b.id && x.lawyer_id === b.lawyer_id && x.booking_date === date && minutes(x.booking_time) === minutes(time) && ['pending', 'accepted'].includes(x.status) && !isExpired(x));
+  const find = (b, text) => !text || `${refOf(b)} ${Object.values(names(b)).join(' ')}`.toLowerCase().includes(text.toLowerCase());
+  const between = (b, a) => (!a.p_from || b.booking_date >= a.p_from) && (!a.p_to || b.booking_date <= a.p_to);
+  const cut = (rows, a) => ({ data: { total: rows.length, rows: rows.slice(a.p_offset, a.p_offset + a.p_limit) } });
+  const VIEWS = ['all', 'pending', 'awaiting_payment', 'unpaid', 'confirmed', 'upcoming', 'today', 'in_progress', 'completed', 'rejected', 'cancelled', 'expired', 'overdue', 'follow_up', 'history', 'reschedule', 'refunds'];
+  const countViews = (rows) => Object.fromEntries(VIEWS.map((v) => [v, rows.filter((b) => inView(b, v)).length]));
+  const adminRow = (b) => {
+    const row = showRow(b, null);
+    for (const key of Object.keys(row)) if (key.startsWith('can') && key !== 'cancellation') delete row[key];
+    for (const key of ['conversation_id', 'side', 'other_name', 'client_id', 'chat_state', 'in_progress']) delete row[key];
+    return row;
   };
   const openChat = (b) => {
     if (b.status === 'accepted' && b.payment_status === 'paid' && !db.conversations.some((c) => c.booking_id === b.id))
@@ -211,22 +304,7 @@ export function createMockSupabase() {
     },
     my_lawyer_profile: (a, me) => ({ data: db.lawyers.filter((x) => x.id === me) }),
     my_consultations(a, me) {
-      const rows = db.bookings.filter((b) => [b.client_id, b.lawyer_id].includes(me)).map((b) => {
-        const client = b.client_id === me;
-        const state = chatState(b);
-        const started = new Date(`${b.booking_date}T00:00:00+06:00`).getTime() + minutes(b.booking_time) * 6e4 <= Date.now();
-        return {
-          booking_id: b.id,
-          conversation_id: db.conversations.find((c) => c.booking_id === b.id)?.id || null,
-          side: client ? 'Client' : 'Lawyer',
-          other_name: nameOf(client ? db.lawyers.find((l) => l.id === b.lawyer_id) : db.clients.find((c) => c.id === b.client_id)),
-          client_id: b.client_id, lawyer_id: b.lawyer_id, booking_date: b.booking_date, booking_time: b.booking_time,
-          status: isExpired(b) ? 'expired' : b.status, payment_status: b.payment_status, fee_amount: b.fee_amount ?? null,
-          chat_state: state, in_progress: state === 'open' && started, can_complete: state === 'open' && started && !client,
-          chat_expires_at: b.consultation_completed_at && new Date(new Date(b.consultation_completed_at).getTime() + WEEK).toISOString(),
-          checked_at: new Date().toISOString(),
-        };
-      });
+      const rows = db.bookings.filter((b) => [b.client_id, b.lawyer_id].includes(me)).map((b) => showRow(b, me));
       const old = db.conversations.filter((c) => !c.booking_id && [c.client_id, c.lawyer_id].includes(me)).map((c) => ({
         booking_id: null, conversation_id: c.id, side: c.client_id === me ? 'Client' : 'Lawyer', client_id: c.client_id, lawyer_id: c.lawyer_id,
         other_name: nameOf(c.client_id === me ? db.lawyers.find((l) => l.id === c.lawyer_id) : db.clients.find((x) => x.id === c.client_id)),
@@ -240,32 +318,203 @@ export function createMockSupabase() {
         .filter((b) => ['pending', 'accepted'].includes(b.status) && !isExpired(b))
         .map((b) => minutes(b.booking_time)),
     }),
+    my_bookings(a, me) {
+      const rows = db.bookings
+        .filter((b) => [b.client_id, b.lawyer_id].includes(me) && inView(b, a.p_view) && find(b, a.p_search) && between(b, a))
+        .filter((b) => !a.p_payment || paymentState(b) === a.p_payment)
+        .sort((x, y) => startsAt(x) - startsAt(y));
+      return cut(rows.map((b) => showRow(b, me)), a);
+    },
+    my_booking_counts(a, me) {
+      const rows = db.bookings.filter((b) => [b.client_id, b.lawyer_id].includes(me));
+      return { data: { ...countViews(rows), clients: new Set(rows.map((b) => b.client_id)).size, documents: db.documents.filter((d) => d.lawyer_id === me).length } };
+    },
+    booking_details(a, me) {
+      const b = db.bookings.find((x) => x.id === a.p_booking_id && [x.client_id, x.lawyer_id].includes(me));
+      return { data: b ? { ...showRow(b, me), events: db.booking_events.filter((e) => e.booking_id === b.id) } : null };
+    },
+    my_earnings(a, me) {
+      const paid = db.bookings.filter((b) => b.lawyer_id === me && b.payment_status === 'paid');
+      const sum = (rows) => rows.reduce((n, b) => n + Number(b.fee_amount || 0), 0);
+      const ok = paid.filter((b) => b.payment_verified_at), kept = ok.filter((b) => paymentState(b) === 'verified');
+      const done = kept.filter((b) => bookingState(b) === 'completed');
+      return {
+        data: {
+          currency: 'BDT', verified_total: sum(ok), verified_count: ok.length, completed_total: sum(done), completed_count: done.length,
+          not_completed_total: sum(kept.filter((b) => ['confirmed', 'in_progress'].includes(bookingState(b)))),
+          not_accepted_total: sum(kept.filter((b) => bookingState(b) === 'pending')),
+          refund_pending_total: sum(ok.filter((b) => paymentState(b) === 'refund_pending')), refunded_total: sum(ok.filter((b) => paymentState(b) === 'refunded')),
+          unverified_count: paid.length - ok.length, amount_missing_count: ok.filter((b) => !b.fee_amount).length, settled_total: null,
+        },
+      };
+    },
     create_booking(a, me, email) {
       const l = db.lawyers.find((x) => x.id === a.p_lawyer_id);
+      const again = a.p_request_key && db.bookings.find((b) => b.client_id === me && b.request_key === a.p_request_key);
+      const answer = (b) => ({ data: { id: b.id, ref: refOf(b), fee_amount: b.fee_amount, booking_time: b.booking_time, payment_deadline_at: new Date(deadline(b)).toISOString(), checked_at: iso() } });
+      if (again) return answer(again);
       if (!l.consultation_fee) return refused('fee_missing');
       if (functions.occupied_slots(a).data.includes(minutes(a.p_time))) return refused('slot_taken');
+      const unpaid = db.bookings.filter((b) => b.client_id === me && inView(b, 'unpaid'));
+      if (unpaid.some((b) => b.lawyer_id === l.id)) return refused('unpaid_with_lawyer');
+      if (unpaid.length >= 3) return refused('too_many_unpaid');
       const row = {
         ...bk(crypto.randomUUID(), me, email, 'pending', 'unpaid', a.p_date, a.p_time),
-        lawyer_id: l.id, created_at: new Date().toISOString(), fee_amount: l.consultation_fee,
+        lawyer_id: l.id, created_at: iso(), fee_amount: l.consultation_fee, request_key: a.p_request_key, duration_minutes: l.consultation_minutes || null,
       };
       db.bookings.push(row);
-      return { data: { id: row.id, fee_amount: row.fee_amount, booking_time: row.booking_time } };
+      event(row, 'created', 'client');
+      tell(l.id, 'booking_requested', row);
+      return answer(row);
+    },
+    start_payment(a, me) {
+      const b = db.bookings.find((x) => x.id === a.p_booking_id && x.client_id === me);
+      if (!b) return refused('booking_missing');
+      if (b.payment_status === 'paid') return refused('already_paid');
+      if (isExpired(b)) return refused('booking_expired');
+      return { data: { fee_amount: b.fee_amount, currency: 'BDT', payment_deadline_at: new Date(deadline(b)).toISOString() } };
     },
     answer_booking(a, me) {
       const b = db.bookings.find((x) => x.id === a.p_booking_id && x.lawyer_id === me);
       if (!b) return refused('booking_missing');
+      if (isExpired(b)) return refused('booking_expired');
       if (b.status !== 'pending') return refused('already_answered');
-      b.status = a.p_answer;
-      if (a.p_answer === 'accepted') b.accepted_at = new Date().toISOString();
+      Object.assign(b, { status: a.p_answer, status_reason: a.p_reason || null });
+      if (a.p_answer === 'accepted') b.accepted_at = iso();
+      event(b, a.p_answer, 'lawyer', a.p_reason);
+      tell(b.client_id, `booking_${a.p_answer}`, b);
+      if (a.p_answer === 'rejected' && b.payment_status === 'paid') openRefund(b, 'booking_rejected');
       openChat(b);
+      return { data: null };
+    },
+    start_consultation(a, me) {
+      const b = db.bookings.find((x) => x.id === a.p_booking_id && x.lawyer_id === me);
+      if (!b || chatState(b) !== 'open') return refused('not_open');
+      if (startsAt(b) > Date.now()) return refused('not_started');
+      b.consultation_started_at ||= iso();
+      event(b, 'started', 'lawyer');
       return { data: null };
     },
     complete_consultation(a, me) {
       const b = db.bookings.find((x) => x.id === a.p_booking_id && x.lawyer_id === me);
       if (!b || chatState(b) !== 'open') return refused('not_open');
-      b.consultation_completed_at = new Date().toISOString();
+      b.consultation_completed_at = iso();
+      event(b, 'completed', 'lawyer');
+      tell(b.client_id, 'consultation_completed', b);
       return { data: null };
     },
+    cancel_booking(a, me) {
+      const b = db.bookings.find((x) => x.id === a.p_booking_id && [x.client_id, x.lawyer_id].includes(me));
+      const by = b?.client_id === me ? 'client' : 'lawyer';
+      if (!b || !showRow(b, me).can_cancel) return refused('cannot_cancel');
+      if (b.payment_status === 'paid') {
+        db.booking_requests.push({ id: crypto.randomUUID(), booking_id: b.id, kind: 'cancellation', status: 'pending', reason: a.p_reason, decision_reason: null, created_at: iso() });
+        event(b, 'cancellation_requested', by, a.p_reason);
+        return { data: 'requested' };
+      }
+      Object.assign(b, { status: 'cancelled', status_reason: a.p_reason || null });
+      event(b, 'cancelled', by, a.p_reason);
+      return { data: 'cancelled' };
+    },
+    request_reschedule(a, me) {
+      const b = db.bookings.find((x) => x.id === a.p_booking_id && x.client_id === me);
+      if (!b || !showRow(b, me).can_reschedule) return refused('cannot_reschedule');
+      if (taken(b, a.p_date, a.p_time)) return refused('slot_taken');
+      db.booking_requests.push({ id: crypto.randomUUID(), booking_id: b.id, kind: 'reschedule', status: 'pending', reason: a.p_reason, decision_reason: null, new_date: a.p_date, new_time: a.p_time, created_at: iso() });
+      event(b, 'reschedule_requested', 'client', a.p_reason, { new_date: a.p_date, new_time: a.p_time });
+      tell(b.lawyer_id, 'reschedule_requested', b);
+      return { data: null };
+    },
+    answer_reschedule(a, me) {
+      const b = db.bookings.find((x) => x.id === a.p_booking_id && x.lawyer_id === me);
+      const ask = db.booking_requests.find((x) => x.booking_id === b?.id && x.kind === 'reschedule' && x.status === 'pending');
+      if (!ask) return refused('request_missing');
+      const result = !a.p_approve ? 'rejected' : taken(b, ask.new_date, ask.new_time) ? 'slot_taken' : 'approved';
+      Object.assign(ask, { status: result === 'approved' ? 'approved' : 'rejected', decision_reason: a.p_reason });
+      if (result === 'approved') Object.assign(b, { booking_date: ask.new_date, booking_time: ask.new_time });
+      tell(b.client_id, `reschedule_${result === 'slot_taken' ? 'failed' : result}`, b);
+      return { data: result };
+    },
+    my_closures: (a, me) => ({ data: db.lawyer_closures.filter((c) => c.lawyer_id === me) }),
+    add_closure(a, me) {
+      const at = (date, time) => new Date(new Date(`${date}T00:00:00+06:00`).getTime() + (time ? minutes(time) : 0) * 6e4);
+      const from = at(a.p_from, a.p_start_time), to = a.p_end_time ? at(a.p_to, a.p_end_time) : new Date(at(a.p_to).getTime() + 864e5);
+      if (!(to > from)) return refused('bad_period');
+      const row = { id: crypto.randomUUID(), lawyer_id: me, starts_at: from.toISOString(), ends_at: to.toISOString(), note: a.p_note };
+      db.lawyer_closures.push(row);
+      const affected = db.bookings.filter((b) => b.lawyer_id === me && ['pending', 'accepted', 'confirmed'].includes(bookingState(b)) && startsAt(b) >= from && startsAt(b) < to);
+      return { data: { id: row.id, affected: affected.length } };
+    },
+    remove_closure(a, me) {
+      db.lawyer_closures = db.lawyer_closures.filter((c) => !(c.id === a.p_id && c.lawyer_id === me));
+      return { data: null };
+    },
+    my_notifications(a, me) {
+      const own = db.notifications.filter((n) => n.user_id === me);
+      const rows = own.slice(a.p_offset, a.p_offset + a.p_limit).map((n) => {
+        const b = db.bookings.find((x) => x.id === n.booking_id);
+        return { ...n, ref: b && refOf(b), booking_date: b?.booking_date, booking_time: b?.booking_time, other_name: b && showRow(b, me).other_name };
+      });
+      return { data: { total: own.length, unread: own.filter((n) => !n.read).length, rows } };
+    },
+    read_notifications(a, me) {
+      db.notifications.filter((n) => n.user_id === me && (!a.p_id || n.id === a.p_id)).forEach((n) => { n.read = true; });
+      return { data: null };
+    },
+    decide_cancellation(a, me) {
+      const ask = db.booking_requests.find((x) => x.id === a.p_request_id);
+      if (ask?.status !== 'pending') return refused('status_changed');
+      if (!a.p_reason) return refused('reason_required');
+      const b = db.bookings.find((x) => x.id === ask.booking_id);
+      Object.assign(ask, { status: a.p_approve ? 'approved' : 'rejected', decision_reason: a.p_reason });
+      if (a.p_approve) {
+        Object.assign(b, { status: 'cancelled', status_reason: ask.reason });
+        openRefund(b, 'booking_cancelled');
+      }
+      event(b, a.p_approve ? 'cancelled' : 'cancellation_rejected', 'admin', a.p_reason);
+      record({ actor_id: me, action: `cancellation_${ask.status}`, target_id: b.id, reason: a.p_reason });
+      return { data: null };
+    },
+    review_refund(a, me) {
+      const c = db.refund_cases.find((x) => x.id === a.p_case_id);
+      if (c.status !== a.p_from) return refused('status_changed');
+      if (a.p_to !== 'under_review' && !a.p_reason) return refused('reason_required');
+      if (a.p_amount > c.amount) return refused('bad_amount');
+      Object.assign(c, { status: a.p_to, decision_reason: a.p_reason, amount: a.p_amount ?? c.amount });
+      record({ actor_id: me, action: `refund_${a.p_to}`, target_id: c.booking_id, reason: a.p_reason });
+      return { data: null };
+    },
+    resolve_overdue(a, me) {
+      const b = db.bookings.find((x) => x.id === a.p_booking_id);
+      if (!inView(b, 'overdue')) return refused('not_overdue');
+      if (!a.p_reason) return refused('reason_required');
+      if (a.p_action === 'remind') tell(b.lawyer_id, 'completion_reminder', b);
+      else {
+        Object.assign(b, { status: 'cancelled', status_reason: a.p_reason });
+        openRefund(b, 'booking_cancelled');
+      }
+      record({ actor_id: me, action: `overdue_${a.p_action}`, target_id: b.id, reason: a.p_reason });
+      return { data: null };
+    },
+    admin_booking_counts: () => ({
+      data: {
+        ...countViews(db.bookings), paid_unanswered: 0,
+        reschedule: db.booking_requests.filter((x) => x.kind === 'reschedule' && x.status === 'pending').length,
+        cancellation: db.booking_requests.filter((x) => x.kind === 'cancellation' && x.status === 'pending').length,
+        refund: db.refund_cases.filter((x) => ['requested', 'under_review'].includes(x.status)).length,
+      },
+    }),
+    admin_bookings: (a) => cut(db.bookings.filter((b) => inView(b, a.p_view) && find(b, a.p_search) && between(b, a)).map(adminRow), a),
+    admin_booking(a) {
+      const b = db.bookings.find((x) => x.id === a.p_booking_id);
+      return { data: b ? { ...adminRow(b), events: db.booking_events.filter((e) => e.booking_id === b.id) } : null };
+    },
+    admin_requests: (a) => cut(
+      db.booking_requests.filter((x) => x.kind === a.p_kind && (!a.p_status || x.status === a.p_status))
+        .map((x) => ({ ...x, booking: adminRow(db.bookings.find((b) => b.id === x.booking_id)) })), a),
+    admin_refunds: (a) => cut(
+      db.refund_cases.filter((x) => !a.p_status || x.status === a.p_status)
+        .map((x) => ({ ...x, tran_id: 'TRAN_TEST', paid: x.amount, booking: adminRow(db.bookings.find((b) => b.id === x.booking_id)) })), a),
     request_review(a, me) {
       const l = db.lawyers.find((x) => x.id === me);
       if (l?.approval_status !== 'rejected') return refused('not_rejected');
@@ -323,7 +572,7 @@ export function createMockSupabase() {
   const ANYONE = ['occupied_slots'];
   const rpc = (name, a, me, email) => {
     if (!me && !ANYONE.includes(name)) return refused('login_required');
-    if ((name === 'review_lawyer' || name.startsWith('admin_')) && !db.admins.some((x) => x.user_id === me)) return refused('not_an_admin');
+    if ((['review_lawyer', 'decide_cancellation', 'review_refund', 'resolve_overdue'].includes(name) || name.startsWith('admin_')) && !db.admins.some((x) => x.user_id === me)) return refused('not_an_admin');
     return functions[name](a, me, email);
   };
   return http.createServer((q, r) => {

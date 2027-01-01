@@ -42,6 +42,8 @@ export async function startBackend() {
   vi.stubEnv('VITE_SUPABASE_URL', url);
   await import('../src/App.jsx'); // slow the first time, so not inside a test
   window.HTMLElement.prototype.scrollIntoView = () => {};
+  window.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; // missing in jsdom
+  window.HTMLDialogElement.prototype.close = function () { this.open = false; };
   const json = (path) => fetch(url + path).then((r) => r.json());
   return {
     db: () => json('/_db'),

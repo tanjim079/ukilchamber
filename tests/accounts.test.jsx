@@ -53,7 +53,7 @@ describe('registration', () => {
     await submit();
     await at('/dashboard');
     expect(await screen.findByText(/যাচাইয়ের অপেক্ষায়/)).toBeTruthy();
-    expect(screen.queryByText('Booking Requests')).toBeNull();
+    expect(screen.queryByText('বুকিং ও পরামর্শ')).toBeNull();
     expect(await rowOf('lawyers', 'l-new@example.test')).toMatchObject({ approval_status: 'pending', bar_number: 'B-9' });
   });
 
@@ -179,7 +179,7 @@ describe('when the role cannot be read', () => {
     expect(path()).toBe('/profile');
     await api.set({});
     await userEvent.click(screen.getByText('আবার চেষ্টা করুন'));
-    expect(await screen.findByText('Personal Information')).toBeTruthy();
+    expect(await screen.findByText('ব্যক্তিগত তথ্য')).toBeTruthy();
   });
 
   it('a database without the new functions shows the maintenance page', async () => {
@@ -239,11 +239,11 @@ describe('lawyer status', () => {
   it('a decision made meanwhile shows when the tab is opened again', async () => {
     await signIn('lawyer');
     await show('/dashboard');
-    await screen.findByText('Booking Requests');
+    await screen.findByText('বুকিং ও পরামর্শ');
     await setLawyer({ approval_status: 'suspended', status_reason: 'Complaint' });
     await act(async () => document.dispatchEvent(new Event('visibilitychange')));
     expect(await screen.findByText(/Complaint/)).toBeTruthy();
-    expect(screen.queryByText('Booking Requests')).toBeNull();
+    expect(screen.queryByText('বুকিং ও পরামর্শ')).toBeNull();
   });
 
   it('a lawyer who is not approved is not on the public list', async () => {

@@ -15,6 +15,9 @@ beforeEach(() => {
 afterEach(async () => {
   hide();
   await api.set({});
+  // One unpaid booking per lawyer is the limit, so the next test needs a free place.
+  const { supabase } = await import('../src/services/supabaseClient');
+  await supabase.from('bookings').update({ status: 'cancelled' }).eq('client_id', IDS.client).eq('payment_status', 'unpaid');
   await signOut();
   sessionStorage.clear();
   vi.useRealTimers();
@@ -23,7 +26,7 @@ afterEach(async () => {
 afterAll(() => api.stop());
 
 const page = (id = IDS.lawyer) => `/lawyers/${id}/book`;
-const pickDate = async (date) => fireEvent.change(await screen.findByLabelText('Select Date'), { target: { value: date } });
+const pickDate = async (date) => fireEvent.change(await screen.findByLabelText('তারিখ বেছে নিন'), { target: { value: date } });
 const slot = async (time) => {
   const button = await screen.findByRole('button', { name: new RegExp(`^${time}`) });
   await waitFor(() => expect(button.disabled).toBe(false));
@@ -39,11 +42,11 @@ const bookings = async (date) => (await api.db()).bookings.filter((b) => b.booki
 it('uses the Dhaka date as today and refuses yesterday', async () => {
   await signIn('client');
   await show(page());
-  expect((await screen.findByLabelText('Select Date')).min).toBe('2027-01-11');
+  expect((await screen.findByLabelText('তারিখ বেছে নিন')).min).toBe('2027-01-11');
   await pickDate('2027-01-10');
   expect((await screen.findByRole('alert')).textContent).toMatch(/পার হয়ে গেছে/);
   expect(screen.queryByText('9:00 AM')).toBeNull();
-  await click('Pay Later');
+  await click('পরে পেমেন্ট করব');
   expect(await bookings('2027-01-10')).toEqual([]);
 });
 
@@ -52,7 +55,7 @@ it('refuses a slot that starts while the page is open', async () => {
   await show(page());
   await pick('2027-01-11', '9:00 AM');
   vi.setSystemTime(new Date('2027-01-11T03:00:00Z')); // 09:00 in Dhaka
-  await click('Pay Later');
+  await click('পরে পেমেন্ট করব');
   expect((await screen.findByRole('alert')).textContent).toMatch(/পার হয়ে গেছে/);
   expect(await bookings('2027-01-11')).toEqual([]);
 });
@@ -62,12 +65,12 @@ it('creates nothing without a slot, or for a lawyer without a fee', async () => 
   await show(page());
   await pickDate('2027-02-10');
   await slot('9:00 AM');
-  await click('Pay Later');
+  await click('পরে পেমেন্ট করব');
   expect((await screen.findByRole('alert')).textContent).toMatch(/খালি সময় বেছে নিন/);
   hide();
   await show(page(IDS.lawyerWithoutFee));
   await pick('2027-02-10', '9:00 AM');
-  for (const name of ['Pay Now', 'Pay Later']) {
+  for (const name of ['এখনই পেমেন্ট করুন', 'পরে পেমেন্ট করব']) {
     expect(screen.getByText(name).disabled).toBe(true);
     await click(name);
   }
@@ -80,10 +83,10 @@ it('books once for a double click', async () => {
   await show(page());
   await pick('2027-02-11', '10:00 AM');
   await api.set({ delay: { 'POST /rest/v1/rpc/create_booking': 200 } });
-  await userEvent.dblClick(screen.getByText('Pay Later'));
+  await userEvent.dblClick(screen.getByText('পরে পেমেন্ট করব'));
   expect((await screen.findByRole('status')).textContent).toMatch(/অনুরোধ পাঠানো হয়েছে/);
   expect(await bookings('2027-02-11')).toHaveLength(1);
-  await waitFor(() => expect(screen.getByText(/Booked/)).toBeTruthy());
+  await waitFor(() => expect(screen.getByText(/খালি নেই/)).toBeTruthy());
 });
 
 it('does not treat an unknown answer as a free slot', async () => {
@@ -91,7 +94,7 @@ it('does not treat an unknown answer as a free slot', async () => {
   await show(page());
   await pick('2027-02-12', '9:00 AM');
   await api.set({ fail: { 'POST /rest/v1/rpc/create_booking': 500, 'POST /rest/v1/rpc/occupied_slots': 500 } });
-  await click('Pay Later');
+  await click('পরে পেমেন্ট করব');
   expect((await screen.findByRole('alert')).textContent).toMatch(/বুকিং হয়নি/);
   await pickDate('2027-02-13');
   expect((await screen.findByRole('alert')).textContent).toMatch(/খালি আছে তা জানা যায়নি/);
@@ -102,7 +105,7 @@ it('says the booking exists when only the payment page fails', async () => {
   await signIn('client');
   await show(page());
   await pick('2027-02-14', '9:00 AM');
-  await click('Pay Now');
+  await click('এখনই পেমেন্ট করুন');
   expect((await screen.findByRole('alert')).textContent).toMatch(/অনুরোধ জমা হয়েছে/);
   expect(await bookings('2027-02-14')).toHaveLength(1);
 });
@@ -110,15 +113,15 @@ it('says the booking exists when only the payment page fails', async () => {
 it('keeps the chosen slot while a guest logs in', async () => {
   await show(page());
   await pick('2027-02-15', '3:00 PM');
-  await click('Pay Later');
+  await click('পরে পেমেন্ট করব');
   await waitFor(() => expect(window.location.pathname).toBe('/client-login'));
   await userEvent.type(document.querySelector('[name=email]'), 'client@example.test');
   await userEvent.type(document.querySelector('[name=password]'), 'local-test-pass');
   await userEvent.click(document.querySelector('form [type=submit]'));
-  await waitFor(() => expect(screen.getByLabelText('Select Date').value).toBe('2027-02-15'));
+  await waitFor(() => expect(screen.getByLabelText('তারিখ বেছে নিন').value).toBe('2027-02-15'));
   expect(await bookings('2027-02-15')).toEqual([]); // nothing is booked without a new click
   await slot('3:00 PM');
-  await click('Pay Later');
+  await click('পরে পেমেন্ট করব');
   await screen.findByRole('status');
   expect((await bookings('2027-02-15'))[0]).toMatchObject({ booking_time: '3:00 PM', client_id: IDS.client, payment_status: 'unpaid' });
 });
@@ -133,5 +136,5 @@ it('shows the slots of the date chosen last, not of the slowest answer', async (
   await pickDate('2027-02-08');
   await slot('9:00 AM');
   await new Promise((done) => setTimeout(done, 500));
-  expect((await slot('9:00 AM')).textContent).not.toMatch(/Booked/);
+  expect((await slot('9:00 AM')).textContent).not.toMatch(/খালি নেই/);
 });

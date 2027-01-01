@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import Navbar from "./components/common/Navbar";
 import Footer from "./components/common/Footer";
 import ClientLogin from "./pages/ClientLogin";
@@ -10,11 +10,8 @@ import LawyerList from "./pages/LawyerList";
 import LegalResources from "./pages/LegalResources";
 import LegalAssistant from "./pages/LegalAssistant";
 import Messages from "./pages/Messages";
-import UserProfile from "./pages/UserProfile";
 import LawyerProfile from "./pages/LawyerProfile";
-import EditLawyerProfile from "./pages/EditLawyerProfile";
 import NotFound from "./pages/NotFound";
-import Dashboard from "./pages/Dashboard";
 import ChatbotIcon from "./components/chatbot/ChatbotIcon";
 import ChatInterface from "./components/chatbot/ChatInterface";
 import HelpCenterIcon from "./components/chatbot/HelpCenterIcon";
@@ -28,10 +25,6 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import './App.css';
 import Blog from "./pages/Blog";
-import BookConsultation from "./pages/BookConsultation";
-import LawyerBookings from "./pages/LawyerBookings";
-import ChatPage from "./pages/chatPage";
-import ClientMessages from "./pages/ClientMessages";
 import AuthCallback from "./pages/AuthCallback"
 import EditProfile from "./pages/EditProfile"
 import CompleteProfile from "./pages/CompleteProfile";
@@ -39,13 +32,27 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import GuestRoute from "./components/auth/GuestRoute";
-import AdminLayout from "./layouts/AdminLayout";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminLawyers from "./pages/admin/AdminLawyers";
-import AdminLawyer from "./pages/admin/AdminLawyer";
-import AdminClients from "./pages/admin/AdminClients";
-import AdminActivity from "./pages/admin/AdminActivity";
-import Payments from "./components/dashboard/Payment"
+import PageSpinner from "./components/common/PageSpinner";
+
+// Pages behind a sign-in load when they are opened, so a visitor does not download them.
+const UserProfile = lazy(() => import("./pages/UserProfile"));
+const EditLawyerProfile = lazy(() => import("./pages/EditLawyerProfile"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const BookConsultation = lazy(() => import("./pages/BookConsultation"));
+const LawyerBookings = lazy(() => import("./pages/LawyerBookings"));
+const ChatPage = lazy(() => import("./pages/chatPage"));
+const ClientMessages = lazy(() => import("./pages/ClientMessages"));
+const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminLawyers = lazy(() => import("./pages/admin/AdminLawyers"));
+const AdminLawyer = lazy(() => import("./pages/admin/AdminLawyer"));
+const AdminClients = lazy(() => import("./pages/admin/AdminClients"));
+const AdminActivity = lazy(() => import("./pages/admin/AdminActivity"));
+const Payments = lazy(() => import("./components/dashboard/Payment"));
+const Notifications = lazy(() => import("./pages/Notifications"));
+const AdminBookings = lazy(() => import("./pages/admin/AdminBookings"));
+const AdminRequests = lazy(() => import("./pages/admin/AdminRequests"));
+const AdminRefunds = lazy(() => import("./pages/admin/AdminRefunds"));
 
 // Simple Layout component with Chatbot
 const Layout = ({ children, assistant = false }) => {
@@ -83,6 +90,7 @@ const App = () => {
       <LanguageProvider>
         <AuthProvider>
           <NotificationProvider>
+            <Suspense fallback={<PageSpinner />}>
             <Routes>
               {/* Public Routes */}
               <Route path="/client-login" element={<GuestRoute><ClientLogin /></GuestRoute>} />
@@ -95,7 +103,7 @@ const App = () => {
               <Route path="/help" element={<HelpCenter />} />
               <Route path="/signup" element={<Navigate to="/client-signup" />} />
               <Route path="/login" element={<Navigate to="/client-login" />} />
-              <Route path="/lawyer/bookings" element={<ProtectedRoute roles={LAWYER} approved loginPath="/lawyer-login"><LawyerBookings/></ProtectedRoute>}/>
+              <Route path="/lawyer/bookings" element={<ProtectedRoute roles={LAWYER} statuses={["approved", "pending"]} loginPath="/lawyer-login"><LawyerBookings/></ProtectedRoute>}/>
               <Route path="/" element={<Layout><Home /></Layout>} />
               <Route path="/lawyers" element={<Layout><LawyerList /></Layout>} />
               <Route path="/lawyers/:id" element={<Layout><LawyerProfile /></Layout>} />
@@ -116,6 +124,7 @@ const App = () => {
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/profile" element={<ProtectedRoute roles={CLIENT}><Layout><UserProfile /></Layout></ProtectedRoute>} />
               <Route path="/messages" element={<ProtectedRoute roles={[...CLIENT, ...LAWYER]}><Messages /></ProtectedRoute>} />
+              <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
               <Route path="/messages/:id" element={<OldMessageLink />} />
 
               <Route path="/lawyer/edit-profile" element={<ProtectedRoute roles={LAWYER} loginPath="/lawyer-login"><EditLawyerProfile /></ProtectedRoute>} />
@@ -127,11 +136,17 @@ const App = () => {
                 <Route path="lawyers/:id" element={<AdminLawyer />} />
                 <Route path="lawyer-verifications" element={<AdminLawyers queue />} />
                 <Route path="clients" element={<AdminClients />} />
+                <Route path="bookings" element={<AdminBookings key="bookings" />} />
+                <Route path="consultations" element={<AdminBookings key="consultations" consultations />} />
+                <Route path="reschedule-requests" element={<AdminRequests key="reschedule" kind="reschedule" />} />
+                <Route path="cancellation-requests" element={<AdminRequests key="cancellation" kind="cancellation" />} />
+                <Route path="refund-requests" element={<AdminRefunds />} />
                 <Route path="activity-logs" element={<ProtectedRoute roles={["super_admin"]}><AdminActivity /></ProtectedRoute>} />
               </Route>
               {/* Fallback */}
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </Suspense>
           </NotificationProvider>
         </AuthProvider>
       </LanguageProvider>

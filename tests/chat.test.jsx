@@ -29,7 +29,7 @@ afterEach(async () => {
 });
 afterAll(() => api.stop());
 
-const box = () => screen.findByPlaceholderText('Type a message...');
+const box = () => screen.findByPlaceholderText('বার্তা লিখুন...');
 const sent = async (content) => (await api.db()).messages.filter((m) => m.content === content);
 const pdf = () => new File(['x'], 'papers.pdf', { type: 'application/pdf' });
 const chat = `/chat/${IDS.conversation}`;
@@ -62,7 +62,7 @@ describe('sending', () => {
     await show(chat);
     await userEvent.type(await box(), 'only once');
     await api.set({ delay: { 'POST /rest/v1/messages': 200 } });
-    await userEvent.dblClick(await screen.findByText('Send'));
+    await userEvent.dblClick(await screen.findByText('পাঠান'));
     expect(await screen.findByText('only once')).toBeTruthy();
     expect((await box()).value).toBe('');
     expect(await sent('only once')).toHaveLength(1);
@@ -72,11 +72,11 @@ describe('sending', () => {
     await show(chat);
     await userEvent.type(await box(), `keep ${name}`);
     await api.set({ fail: { 'POST /rest/v1/messages': failure } });
-    await userEvent.click(await screen.findByText('Send'));
+    await userEvent.click(await screen.findByText('পাঠান'));
     expect((await screen.findByRole('alert')).textContent).toMatch(/বার্তা পাঠানো যায়নি/);
     expect((await box()).value).toBe(`keep ${name}`);
     await api.set({});
-    await userEvent.click(await screen.findByText('Send'));
+    await userEvent.click(await screen.findByText('পাঠান'));
     await waitFor(async () => expect(await sent(`keep ${name}`)).toHaveLength(1));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
@@ -86,11 +86,11 @@ describe('sending', () => {
     await userEvent.type(await box(), 'see the attached deed');
     await userEvent.upload(document.querySelector('input[type=file]'), pdf());
     expect((await box()).value).toBe('see the attached deed');
-    await userEvent.click(await screen.findByText('Send'));
+    await userEvent.click(await screen.findByText('পাঠান'));
     await waitFor(async () => expect((await api.db()).documents.at(-1).file_name).toBe('papers.pdf'));
     expect(await sent('see the attached deed')).toHaveLength(1);
     expect((await sent('papers.pdf'))[0]).toMatchObject({ sender_type: 'Client' });
-    await waitFor(() => expect(screen.queryByText(/Attached:/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/যোগ করা হয়েছে:/)).toBeNull());
   });
 
   it('keeps the document when its upload fails, and does not resend the text', async () => {
@@ -98,12 +98,12 @@ describe('sending', () => {
     await userEvent.type(await box(), 'upload trouble');
     await userEvent.upload(document.querySelector('input[type=file]'), pdf());
     uploadWorks = false;
-    await userEvent.click(await screen.findByText('Send'));
+    await userEvent.click(await screen.findByText('পাঠান'));
     expect((await screen.findByRole('alert')).textContent).toMatch(/ডকুমেন্ট পাঠানো যায়নি/);
-    expect(screen.getByText('Attached: papers.pdf')).toBeTruthy();
+    expect(screen.getByText('যোগ করা হয়েছে: papers.pdf')).toBeTruthy();
     uploadWorks = true;
-    await userEvent.click(await screen.findByText('Send'));
-    await waitFor(() => expect(screen.queryByText(/Attached:/)).toBeNull());
+    await userEvent.click(await screen.findByText('পাঠান'));
+    await waitFor(() => expect(screen.queryByText(/যোগ করা হয়েছে:/)).toBeNull());
     expect(await sent('upload trouble')).toHaveLength(1);
   });
 });

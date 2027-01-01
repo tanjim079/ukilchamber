@@ -1,9 +1,10 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { AiOutlineHome } from "react-icons/ai";
-import { Activity, ClipboardCheck, LayoutDashboard, LogOut, Scale, Users } from "lucide-react";
+import { Activity, CalendarClock, CalendarDays, CalendarX, ClipboardCheck, LayoutDashboard, LogOut, MessagesSquare, Scale, Undo2, Users } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useTranslation } from "../hooks/useTranslation";
+import NotificationBell from "../components/notifications/NotificationBell";
 import logo from "../../public/logo drk.png";
 
 const AdminLayout = () => {
@@ -16,6 +17,11 @@ const AdminLayout = () => {
     ["lawyer-verifications", "lawyerVerifications", ClipboardCheck],
     ["lawyers", "lawyers", Scale],
     ["clients", "clients", Users],
+    ["bookings", "adminBookings", CalendarDays],
+    ["consultations", "adminConsultations", MessagesSquare],
+    ["reschedule-requests", "adminReschedules", CalendarClock],
+    ["cancellation-requests", "adminCancellations", CalendarX],
+    ["refund-requests", "adminRefunds", Undo2],
     ...(role === "super_admin" ? [["activity-logs", "activityLog", Activity]] : []),
   ];
 
@@ -37,7 +43,8 @@ const AdminLayout = () => {
               {t(role === "super_admin" ? "roleSuperAdmin" : "roleAdmin")} · {user.email}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
+            <NotificationBell />
             <button type="button" onClick={() => changeLanguage(language === "bn" ? "en" : "bn")} className="px-4 py-2 bg-white border rounded-md hover:bg-gray-50">
               {language === "bn" ? "English" : "বাংলা"}
             </button>

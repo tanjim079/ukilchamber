@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom"
 import { useLanguage } from "../../contexts/LanguageContext"
 import { useTranslation } from "../../hooks/useTranslation"
 import { ProfileButton } from "./navbar-profile"
+import NotificationBell from "../notifications/NotificationBell"
 import { useAuth } from "../../contexts/AuthContext"
 import logo from "../../../public/logo drk.png"
 
@@ -129,6 +130,8 @@ isActive(link.path)
 </Link>
 ))}
 
+{role && accountState === "ready" && <NotificationBell />}
+
 <ProfileButton user={user} link={getAuthLinks()[0]} logout={logout} />
 
 </>
@@ -161,9 +164,15 @@ className="bg-blue-600 text-white hover:bg-blue-700 px-4 py-2 rounded-md text-sm
 
 {/* MOBILE MENU BUTTON */}
 
+<div className="flex items-center gap-1 lg:hidden">
+
+{isAuthenticated && role && accountState === "ready" && <NotificationBell />}
+
 <button
 onClick={()=>setIsOpen(!isOpen)}
-className="lg:hidden p-2 rounded-md text-gray-700 hover:text-blue-600 hover:bg-blue-50"
+aria-label={t("menu")}
+aria-expanded={isOpen}
+className="p-2 rounded-md text-gray-700 hover:text-blue-600 hover:bg-blue-50"
 >
 
 <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -177,6 +186,8 @@ className="lg:hidden p-2 rounded-md text-gray-700 hover:text-blue-600 hover:bg-b
 </svg>
 
 </button>
+
+</div>
 
 </div>
 
