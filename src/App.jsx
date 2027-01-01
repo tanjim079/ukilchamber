@@ -39,6 +39,12 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import GuestRoute from "./components/auth/GuestRoute";
+import AdminLayout from "./layouts/AdminLayout";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminLawyers from "./pages/admin/AdminLawyers";
+import AdminLawyer from "./pages/admin/AdminLawyer";
+import AdminClients from "./pages/admin/AdminClients";
+import AdminActivity from "./pages/admin/AdminActivity";
 import Payments from "./components/dashboard/Payment"
 
 // Simple Layout component with Chatbot
@@ -62,6 +68,7 @@ const Layout = ({ children, assistant = false }) => {
 
 const CLIENT = ["client"];
 const LAWYER = ["lawyer"];
+const ADMIN = ["super_admin", "admin"];
 
 // Old chat links: one page per conversation now, and lists on the page of each role.
 const OldChatLink = () => {
@@ -112,6 +119,16 @@ const App = () => {
               <Route path="/messages/:id" element={<OldMessageLink />} />
 
               <Route path="/lawyer/edit-profile" element={<ProtectedRoute roles={LAWYER} loginPath="/lawyer-login"><EditLawyerProfile /></ProtectedRoute>} />
+
+              <Route path="/admin" element={<ProtectedRoute roles={ADMIN}><AdminLayout /></ProtectedRoute>}>
+                <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                <Route path="dashboard" element={<AdminDashboard />} />
+                <Route path="lawyers" element={<AdminLawyers />} />
+                <Route path="lawyers/:id" element={<AdminLawyer />} />
+                <Route path="lawyer-verifications" element={<AdminLawyers queue />} />
+                <Route path="clients" element={<AdminClients />} />
+                <Route path="activity-logs" element={<ProtectedRoute roles={["super_admin"]}><AdminActivity /></ProtectedRoute>} />
+              </Route>
               {/* Fallback */}
               <Route path="*" element={<NotFound />} />
             </Routes>

@@ -1,0 +1,42 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { useTranslation } from "../../hooks/useTranslation";
+import { getOverview } from "../../services/adminService";
+import StatusMessage from "../../components/common/StatusMessage";
+
+const AdminDashboard = () => {
+  const { t } = useTranslation();
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ["admin", "overview"],
+    queryFn: getOverview,
+    staleTime: 0,
+    retry: false,
+    networkMode: "always",
+  });
+
+  if (isPending) return <p className="text-gray-500">{t("loadingText")}</p>;
+  if (isError) return <StatusMessage onRetry={refetch}>{t("loadFailed")}</StatusMessage>;
+
+  const cards = [
+    ["readyForReview", data.ready_for_review, "/admin/lawyer-verifications"],
+    ["totalLawyers", data.lawyers, "/admin/lawyers"],
+    ["status_pending", data.pending, "/admin/lawyers?status=pending"],
+    ["status_approved", data.approved, "/admin/lawyers?status=approved"],
+    ["status_rejected", data.rejected, "/admin/lawyers?status=rejected"],
+    ["status_suspended", data.suspended, "/admin/lawyers?status=suspended"],
+    ["totalClients", data.clients, "/admin/clients"],
+  ];
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {cards.map(([key, value, to]) => (
+        <Link key={key} to={to} className="border rounded-xl shadow-sm p-5 hover:shadow-md transition">
+          <p className="text-gray-500">{t(key)}</p>
+          <p className="text-3xl font-bold">{value}</p>
+        </Link>
+      ))}
+    </div>
+  );
+};
+
+export default AdminDashboard;
