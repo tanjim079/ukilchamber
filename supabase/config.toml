@@ -421,3 +421,10 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/reconcile-payments/deno.json"
 entrypoint = "./functions/reconcile-payments/index.ts"
+
+[functions.chat-file]
+enabled = true
+# The function also asks the Auth server who the token belongs to.
+verify_jwt = true
+import_map = "./functions/chat-file/deno.json"
+entrypoint = "./functions/chat-file/index.ts"

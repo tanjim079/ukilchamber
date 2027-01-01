@@ -45,6 +45,20 @@ export async function readConfig(env: Env): Promise<Config> {
   };
 }
 
+// For a function that has nothing to do with money. The fields about the gateway stay empty.
+export async function readSite(env: Env): Promise<Config> {
+  const need = (name: string) => {
+    const value = env(name)?.trim();
+    if (!value) throw new ConfigError(`${name} is missing`);
+    return value;
+  };
+  const supabaseUrl = need("SUPABASE_URL").replace(/\/$/, "");
+  return {
+    mode: "mock", gatewayUrl: "", storeId: "", storePassword: "", storeRef: "", callbackUrl: "",
+    frontendUrl: origin("FRONTEND_URL", need("FRONTEND_URL"), supabaseUrl.startsWith("http://")), supabaseUrl, serviceKey: need("SUPABASE_SERVICE_ROLE_KEY"),
+  };
+}
+
 export async function sha256(text: string) {
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");

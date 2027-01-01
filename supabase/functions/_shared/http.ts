@@ -31,16 +31,16 @@ export const isReference = (v: unknown): v is string => typeof v === "string" &&
 const SIGN_IN = ["login_required", "client_required", "not_a_finance_admin", "not_an_admin", "own_booking", "second_admin_needed"];
 
 // Settings, database, gateway and log for one request, and one place that turns failures into answers.
-export const serve = (name: string, work: (req: Request, deps: Deps, w: World) => Promise<Response>) => (w: World) => async (req: Request) => {
+export const serve = (name: string, work: (req: Request, deps: Deps, w: World) => Promise<Response>, settings = readConfig) => (w: World) => async (req: Request) => {
   const requestId = crypto.randomUUID(), log = makeLog(name, requestId, w.write);
   let config: Config | null = null;
   try {
-    config = await readConfig(w.env);
+    config = await settings(w.env);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(config) });
     if (req.method !== "POST") throw new Refusal("bad_request", 405);
     return await work(req, { config, db: makeDb(config, w.fetch), gateway: makeGateway(config, w.fetch), log, requestId }, w);
   } catch (err) {
-    if (err instanceof ConfigError) { log("not_configured", { code: err.message }); return json(config, 503, { error: "payment_unavailable", request_id: requestId }); }
+    if (err instanceof ConfigError) { log("not_configured", { code: err.message }); return json(config, 503, { error: settings === readConfig ? "payment_unavailable" : "server_error", request_id: requestId }); }
     const code = err instanceof Refusal || err instanceof DbError ? err.code : "server_error";
     const status = err instanceof Refusal ? err.status : code === "server_error" ? 503 : code === "payment_unavailable" ? 503 : SIGN_IN.includes(code) ? 403 : 409;
     log("refused", { code });
