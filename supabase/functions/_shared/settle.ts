@@ -14,7 +14,7 @@ export const claimOf = (status: unknown): Claim => {
   return s === "VALID" || s === "VALIDATED" ? "success" : s === "FAILED" ? "failed" : s === "CANCELLED" ? "cancelled" : null;
 };
 
-const MOST = 5; // payments of one visit that are confirmed in one go; the rest follows at the next check
+const MOST = 5; // payments of one visit that are asked about in one go; the rest follows a minute later
 
 export async function settle({ config, db, gateway, log, requestId }: Deps, { tranId, valId, claimed = null, source, again = false }: { tranId: string; valId?: string; claimed?: Claim; source: string; again?: boolean }) {
   const shop = { p_environment: config.mode, p_store_ref: config.storeRef };
@@ -49,12 +49,23 @@ export async function settle({ config, db, gateway, log, requestId }: Deps, { tr
       for (const f of paid.length ? paid.slice(0, MOST) : [facts]) results.push(await record(f));
       return done(results[0]);
     }
-    let open = fresh.length > MOST ? "more_payments" : "";
-    for (const f of fresh.slice(0, MOST)) {
-      const confirmed = f.val_id ? await gateway.validate(f.val_id) : null;
-      if (confirmed?.status === "success") results.push(await record(confirmed));
-      else open = "not_confirmed";
+    // The database says whose turn it is. Taking the first few of the list each time would let a few
+    // that never get confirmed hide a good one behind them for ever.
+    let open = fresh.some((f) => !f.val_id) ? "not_confirmed" : "", broken = 0, since: string | null = null, waiting = 0;
+    for (let n = 0; n < MOST && broken < 2; n++) { // after two broken answers the gateway itself is in trouble
+      const turn: { at: string; validate: string | null; waiting: number } = await db.rpc("next_entry", { p_tran_id: tranId, p_entries: n ? null : fresh, p_since: since });
+      waiting = turn.waiting; since ??= turn.at;
+      if (!turn.validate) break;
+      try {
+        const confirmed = await gateway.validate(turn.validate);
+        if (confirmed?.status === "success") results.push(await record(confirmed));
+        else open = "not_confirmed";
+      } catch (err) {
+        if (!(err instanceof GatewayError)) throw err;
+        open = err.code; broken++;
+      }
     }
+    if (waiting) open = "more_payments";
     if (open) throw new GatewayError(open, true); // what was confirmed is stored; the rest is asked about again
   } catch (err) {
     if (!(err instanceof GatewayError)) throw err; // the database: the sender must try again

@@ -14,7 +14,7 @@ import StatusMessage from "../../components/common/StatusMessage";
 
 const KINDS = [
   "high_risk", "amount_mismatch", "currency_mismatch", "wrong_transaction", "reference_missing",
-  "reference_reused", "late_payment", "duplicate_payment", "second_reference", "unknown_transaction",
+  "reference_reused", "late_payment", "duplicate_payment", "second_reference", "unconfirmed_payment", "unknown_transaction",
   "provider_disagrees", "stuck_payment", "stuck_refund", "paid_unanswered", "paid_without_verification", "paid_without_payment",
   "payment_not_on_booking", "not_in_ledger", "missing_reference", "refund_unclear", "refund_mismatch",
   "old_duplicate_transaction", "additional_payment", "refund_cancelled", "refund_identity", "refund_reference_reused",
