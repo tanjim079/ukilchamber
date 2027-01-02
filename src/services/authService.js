@@ -62,3 +62,10 @@ export async function setNewPassword(password) {
   sessionStorage.removeItem(RECOVERY_KEY);
   await supabase.auth.signOut();
 }
+
+// Signs the same person in again, to show that it is really them. Another account never gets in this way.
+export async function confirmPassword(user, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email: user.email, password });
+  if (error) throw new Error(error.status === 429 ? "too_many" : error.status === 400 ? "wrong_password" : "failed");
+  if (data.user?.id !== user.id) throw new Error("failed");
+}

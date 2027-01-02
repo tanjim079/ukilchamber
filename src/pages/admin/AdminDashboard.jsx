@@ -31,6 +31,7 @@ const AdminDashboard = () => {
   const waiting = bookings.data && [
     ["adminCancellations", bookings.data.cancellation, "/admin/cancellation-requests"],
     ["adminRefunds", bookings.data.refund, "/admin/refund-requests"],
+    ["adminChatDecisions", bookings.data.chat, "/admin/chat-decisions"],
     ["view_overdue", bookings.data.overdue, "/admin/consultations?status=overdue"],
     ["paidUnanswered", bookings.data.paid_unanswered, "/admin/bookings?status=pending"],
     ["adminReschedules", bookings.data.reschedule, "/admin/reschedule-requests"],

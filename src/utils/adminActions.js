@@ -23,6 +23,15 @@ const ACTIONS = {
   issue_resolved: "actionIssueResolved",
   overdue_remind: "actionOverdueRemind",
   overdue_not_held: "actionOverdueNotHeld",
+  chat_allow: "actionChatAllow",
+  chat_read_only: "actionChatReadOnly",
+  contact_in_progress: "actionContactProgress",
+  contact_resolved: "actionContactResolved",
+  contact_mail_retry: "actionContactRetry",
+  deletion_under_review: "actionDeletionReview",
+  deletion_info_needed: "actionDeletionInfo",
+  deletion_approved: "actionDeletionApproved",
+  deletion_rejected: "actionDeletionRejected",
 };
 
 export const actionText = (action, t) => (ACTIONS[action] ? t(ACTIONS[action]) : action);

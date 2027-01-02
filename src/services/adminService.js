@@ -64,3 +64,17 @@ export const recordManualRefund = (caseId, reference, reason) => call("record_ma
 export const confirmRefundByHand = (caseId, evidence) => call("confirm_refund_by_hand", { p_case_id: caseId, p_evidence: evidence });
 // action: "remind" or "not_held"
 export const resolveOverdue = (id, action, reason) => call("resolve_overdue", { p_booking_id: id, p_action: action, p_reason: reason });
+
+// Messages from the contact form
+export const getContacts = ({ status, search, number, size }) => call("admin_contacts", { p_status: status || null, p_search: search || null, ...range(number, size) });
+export const getContact = (id) => call("admin_contact", { p_id: id });
+export const setContactStatus = (id, from, to) => call("set_contact_status", { p_id: id, p_from: from, p_to: to });
+export const retryContactMail = (id) => call("retry_contact_mail", { p_id: id });
+
+// The chat of a booking after a partial refund. refund: the newest partial refund on screen; last: the decision on screen, or null
+export const getChatDecisions = ({ status, search, number, size }) => call("admin_chat_decisions", { p_status: status, p_search: search || null, ...range(number, size) });
+export const decideChat = ({ bookingId, refund, last }, decision, reason) => call("decide_chat", { p_booking_id: bookingId, p_refund_case_id: refund, p_decision: decision, p_reason: reason, p_last: last });
+
+// Requests to delete an account: decisions only. Nothing here deletes anything.
+export const getDeletions = ({ status, number, size }) => call("admin_deletions", { p_status: status, ...range(number, size) });
+export const reviewDeletion = ({ id, version }, to, reason) => call("review_deletion", { p_id: id, p_version: version, p_to: to, p_reason: reason || null });

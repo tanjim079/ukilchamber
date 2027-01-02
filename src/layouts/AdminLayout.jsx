@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { AiOutlineHome } from "react-icons/ai";
-import { Activity, CalendarClock, CalendarDays, CalendarX, ClipboardCheck, CreditCard, LayoutDashboard, LogOut, MessagesSquare, Scale, SearchCheck, Undo2, Users, Wallet } from "lucide-react";
+import { Activity, CalendarClock, CalendarDays, CalendarX, ClipboardCheck, CreditCard, LayoutDashboard, LogOut, Mail, MessageCircleQuestion, MessagesSquare, Scale, SearchCheck, Undo2, UserX, Users, Wallet } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useTranslation } from "../hooks/useTranslation";
@@ -22,8 +22,10 @@ const AdminLayout = () => {
     ["reschedule-requests", "adminReschedules", CalendarClock],
     ["cancellation-requests", "adminCancellations", CalendarX],
     ["refund-requests", "adminRefunds", Undo2],
+    ["chat-decisions", "adminChatDecisions", MessageCircleQuestion],
+    ["contacts", "adminContacts", Mail],
     ...(account?.finance ? [["finance", "adminFinance", Wallet], ["payments", "adminPayments", CreditCard], ["reconciliation", "adminReconciliation", SearchCheck]] : []),
-    ...(role === "super_admin" ? [["activity-logs", "activityLog", Activity]] : []),
+    ...(role === "super_admin" ? [["deletion-requests", "adminDeletions", UserX], ["activity-logs", "activityLog", Activity]] : []),
   ];
 
   return (
@@ -44,11 +46,12 @@ const AdminLayout = () => {
               {t(role === "super_admin" ? "roleSuperAdmin" : "roleAdmin")} · {user.email}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <NotificationBell />
             <button type="button" onClick={() => changeLanguage(language === "bn" ? "en" : "bn")} className="px-4 py-2 bg-white border rounded-md hover:bg-gray-50">
               {language === "bn" ? "English" : "বাংলা"}
             </button>
+            <Link to="/account/delete" className="px-4 py-2 bg-white border rounded-md hover:bg-gray-50">{t("deleteAccount")}</Link>
             <button type="button" onClick={logout} className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 flex items-center">
               <LogOut className="w-5 h-5 mr-2" aria-hidden="true" />
               {t("logout")}

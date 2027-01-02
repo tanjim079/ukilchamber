@@ -4,10 +4,7 @@ import Navbar from "./components/common/Navbar";
 import Footer from "./components/common/Footer";
 import NotFound from "./pages/NotFound";
 import ChatbotIcon from "./components/chatbot/ChatbotIcon";
-import ChatInterface from "./components/chatbot/ChatInterface";
 import HelpCenterIcon from "./components/chatbot/HelpCenterIcon";
-import HelpCenter from "./components/support/HelpCenter";
-//import BookingPage from "./components/booking/BookingPage";
 import Home from "./pages/Home";
 import { NotificationProvider } from "./contexts/NotificationContext";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
@@ -31,6 +28,8 @@ const LegalAssistant = lazy(() => import("./pages/LegalAssistant"));
 const Messages = lazy(() => import("./pages/Messages"));
 const LawyerProfile = lazy(() => import("./pages/LawyerProfile"));
 const ContactPage = lazy(() => import("./pages/ContactPage"));
+const ChatInterface = lazy(() => import("./components/chatbot/ChatInterface"));
+const HelpCenter = lazy(() => import("./components/support/HelpCenter"));
 const FAQPage = lazy(() => import("./pages/FAQPage"));
 const Blog = lazy(() => import("./pages/Blog"));
 const EditProfile = lazy(() => import("./pages/EditProfile"));
@@ -58,6 +57,10 @@ const AdminRefunds = lazy(() => import("./pages/admin/AdminRefunds"));
 const AdminFinance = lazy(() => import("./pages/admin/AdminFinance"));
 const AdminPayments = lazy(() => import("./pages/admin/AdminPayments"));
 const AdminReconciliation = lazy(() => import("./pages/admin/AdminReconciliation"));
+const AdminContacts = lazy(() => import("./pages/admin/AdminContacts"));
+const AdminChatDecisions = lazy(() => import("./pages/admin/AdminChatDecisions"));
+const AdminDeletions = lazy(() => import("./pages/admin/AdminDeletions"));
+const DeleteAccount = lazy(() => import("./pages/DeleteAccount"));
 const MyPayments = lazy(() => import("./pages/MyPayments"));
 const PaymentReceipt = lazy(() => import("./pages/PaymentReceipt"));
 
@@ -72,7 +75,7 @@ const Layout = ({ children, assistant = false }) => {
       <main className="flex-grow pt-16">
         {!assistant && <HelpCenterIcon />}
         {!assistant && <ChatbotIcon onClick={toggleChat} />}
-        {isChatOpen && <ChatInterface onClose={toggleChat} />}
+        {isChatOpen && <Suspense fallback={null}><ChatInterface onClose={toggleChat} /></Suspense>}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">{children}</div>
       </main>
       <Footer />
@@ -115,7 +118,8 @@ const App = () => {
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/complete-profile" element={<ProtectedRoute profileOptional><CompleteProfile /></ProtectedRoute>} />
-              <Route path="/help" element={<HelpCenter />} />
+              <Route path="/help" element={<Layout><HelpCenter /></Layout>} />
+              <Route path="/account/delete" element={<ProtectedRoute><DeleteAccount /></ProtectedRoute>} />
               <Route path="/signup" element={<Navigate to="/client-signup" />} />
               <Route path="/login" element={<Navigate to="/client-login" />} />
               <Route path="/lawyer/bookings" element={<ProtectedRoute roles={LAWYER} statuses={["approved", "pending"]} loginPath="/lawyer-login"><LawyerBookings/></ProtectedRoute>}/>
@@ -158,6 +162,9 @@ const App = () => {
                 <Route path="reschedule-requests" element={<AdminRequests key="reschedule" kind="reschedule" />} />
                 <Route path="cancellation-requests" element={<AdminRequests key="cancellation" kind="cancellation" />} />
                 <Route path="refund-requests" element={<AdminRefunds />} />
+                <Route path="chat-decisions" element={<AdminChatDecisions />} />
+                <Route path="contacts" element={<AdminContacts />} />
+                <Route path="deletion-requests" element={<ProtectedRoute roles={["super_admin"]}><AdminDeletions /></ProtectedRoute>} />
                 <Route path="finance" element={<FinanceRoute><AdminFinance /></FinanceRoute>} />
                 <Route path="payments" element={<FinanceRoute><AdminPayments /></FinanceRoute>} />
                 <Route path="reconciliation" element={<FinanceRoute><AdminReconciliation /></FinanceRoute>} />

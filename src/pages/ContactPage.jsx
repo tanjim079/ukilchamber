@@ -1,179 +1,153 @@
-import {
-    MapPinIcon,
-    EnvelopeIcon,
-    PhoneIcon,
-    PaperAirplaneIcon,
-} from '@heroicons/react/24/outline';
-import StatusMessage from '../components/common/StatusMessage';
-import { useTranslation } from '../hooks/useTranslation';
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { EnvelopeIcon, MapPinIcon, PaperAirplaneIcon, PhoneIcon } from "@heroicons/react/24/outline";
+import { Facebook } from "lucide-react";
+import StatusMessage from "../components/common/StatusMessage";
+import { CONTACT, phoneLink } from "../data/contact";
+import { useLanguage } from "../contexts/LanguageContext";
+import { useTranslation } from "../hooks/useTranslation";
+import { getContactForm, sendContact } from "../services/contactService";
 
-const ContactPage = () => {
-    const { t } = useTranslation();
+const EMPTY = { name: "", email: "", subject: "", message: "", website: "" };
+// Same limits as submit_contact in the database, which decides
+const PROBLEMS = {
+  name: (v) => v.length >= 1 && v.length <= 100,
+  email: (v) => v.length <= 254 && /^[^@\s<>,;"]+@[^@\s<>,;"]+\.[^@\s<>,;".]+$/.test(v),
+  subject: (v) => v.length >= 1 && v.length <= 150,
+  message: (v) => v.length >= 10 && v.length <= 3000,
+};
+const WORDS = { name: "contactNameProblem", email: "contactEmailProblem", subject: "contactSubjectProblem", message: "contactMessageProblem" };
+const REFUSALS = { contact_closed: "contactClosed", contact_too_many: "contactTooMany" };
 
-    const contactInfo = {
-        email: 'ukilchambers@gmail.com',
-        facebook: 'https://www.facebook.com/profile.php?id=61573513772371',
-        address: 'Bangladesh, Rajshahi, Bangladesh, 6204', // Placeholder; update with your actual address
-        phone: '+880 1609-812584', // Placeholder; update with your actual phone number
-    };
+const ContactForm = ({ onClosed }) => {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const [form, setForm] = useState(EMPTY);
+  const [problems, setProblems] = useState({});
+  const [state, setState] = useState("idle"); // idle, sending, saved
+  const [error, setError] = useState(null);
+  const [ref, setRef] = useState("");
+  const attempt = useRef(null); // { key, text }: the same key while the text is the same
+  const busy = useRef(false); // also stops a second click before the page has changed
+  const fields = useRef(null), done = useRef(null);
+  useEffect(() => { if (state === "saved") done.current?.focus(); }, [state]);
 
+  const submit = async (e) => {
+    e.preventDefault();
+    if (busy.current) return;
+    const clean = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim()]));
+    const wrong = Object.fromEntries(Object.keys(PROBLEMS).filter((k) => !PROBLEMS[k](clean[k])).map((k) => [k, WORDS[k]]));
+    setProblems(wrong);
+    setError(null);
+    if (Object.keys(wrong).length) return fields.current.elements[Object.keys(wrong)[0]].focus();
+    const text = JSON.stringify(clean);
+    if (attempt.current?.text !== text) attempt.current = { key: crypto.randomUUID(), text };
+    busy.current = true;
+    setState("sending");
+    try {
+      const saved = await sendContact({ ...clean, language }, attempt.current.key);
+      if (!saved?.ref) throw new Error("no_ref");
+      setRef(saved.ref);
+      setForm(EMPTY);
+      attempt.current = null;
+      setState("saved");
+    } catch (err) {
+      const field = /^contact_(name|email|subject|message)$/.exec(err?.message)?.[1];
+      if (field) { setProblems({ [field]: WORDS[field] }); fields.current.elements[field].focus(); }
+      else setError(REFUSALS[err?.message] || "contactNotSent");
+      if (err?.message === "contact_closed") onClosed();
+      setState("idle");
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  if (state === "saved")
     return (
-        <div className="container mx-auto px-4 py-12">
-            <div className="max-w-4xl mx-auto">
-                {/* Header */}
-                <div className="text-center mb-12">
-                    <h1 className="text-4xl font-extrabold text-gray-900 mb-4">Contact Us</h1>
-                    <p className="text-lg text-gray-600 mb-6">
-                        We’d love to hear from you. Reach out for any inquiries or support.
-                    </p>
-                </div>
-
-                {/* Contact Grid */}
-                <div className="grid md:grid-cols-2 gap-12 mb-12">
-                    {/* Contact Info */}
-                    <div className="bg-white rounded-lg shadow-md p-6 border border-gray-100">
-                        <h2 className="text-2xl font-semibold text-gray-900 mb-6">Get in Touch</h2>
-                        <div className="space-y-6">
-                            <div className="flex items-start gap-4">
-                                <MapPinIcon className="h-6 w-6 text-blue-600 mt-1" />
-                                <div>
-                                    <h3 className="text-lg font-medium text-gray-900">Our Location</h3>
-                                    <p className="text-gray-600">{contactInfo.address}</p>
-                                </div>
-                            </div>
-
-                            <div className="flex items-start gap-4">
-                                <EnvelopeIcon className="h-6 w-6 text-blue-600 mt-1" />
-                                <div>
-                                    <h3 className="text-lg font-medium text-gray-900">Email Us</h3>
-                                    <a
-                                        href={`mailto:${contactInfo.email}`}
-                                        className="text-blue-600 hover:underline transition duration-150"
-                                    >
-                                        {contactInfo.email}
-                                    </a>
-                                </div>
-                            </div>
-
-                            <div className="flex items-start gap-4">
-                                <PhoneIcon className="h-6 w-6 text-blue-600 mt-1" />
-                                <div>
-                                    <h3 className="text-lg font-medium text-gray-900">Call Us</h3>
-                                    <p className="text-gray-600">{contactInfo.phone}</p>
-                                </div>
-                            </div>
-
-                            <div className="flex items-start gap-4">
-                                <FacebookIcon className="h-6 w-6 text-blue-600 mt-1" />
-                                <div>
-                                    <h3 className="text-lg font-medium text-gray-900">Follow Us</h3>
-                                    <a
-                                        href={contactInfo.facebook}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-blue-600 hover:underline transition duration-150"
-                                    >
-                                        Facebook Page
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Contact Form */}
-                    <div className="bg-white rounded-lg shadow-md p-6 border border-gray-100">
-                        <h2 className="text-2xl font-semibold text-gray-900 mb-6">Send Us a Message</h2>
-                        {/* Messages have nowhere to go yet, so the form must not accept any. */}
-                        <StatusMessage type="info" className="mb-6">{t('contactFormUnavailable')}</StatusMessage>
-                        <fieldset disabled className="space-y-6 opacity-60">
-                            <div>
-                                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-                                    Name
-                                </label>
-                                <input
-                                    type="text"
-                                    id="name"
-                                    name="name"
-                                    className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none transition duration-150 cursor-not-allowed"
-                                    placeholder="Your full name"
-                                />
-                            </div>
-
-                            <div>
-                                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                                    Email
-                                </label>
-                                <input
-                                    type="email"
-                                    id="email"
-                                    name="email"
-                                    className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none transition duration-150 cursor-not-allowed"
-                                    placeholder="your@email.com"
-                                />
-                            </div>
-
-                            <div>
-                                <label htmlFor="subject" className="block text-sm font-medium text-gray-700 mb-1">
-                                    Subject
-                                </label>
-                                <input
-                                    type="text"
-                                    id="subject"
-                                    name="subject"
-                                    className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none transition duration-150 cursor-not-allowed"
-                                    placeholder="Reason for contact"
-                                />
-                            </div>
-
-                            <div>
-                                <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-1">
-                                    Message
-                                </label>
-                                <textarea
-                                    id="message"
-                                    name="message"
-                                    rows={4}
-                                    className="w-full px-4 py-3 border rounded-lg border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none transition duration-150 cursor-not-allowed"
-                                    placeholder="Your message here..."
-                                />
-                            </div>
-
-                            <button
-                                type="button"
-                                className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg shadow-md cursor-not-allowed"
-                            >
-                                Send Message
-                                <PaperAirplaneIcon className="h-5 w-5 ml-2 inline" />
-                            </button>
-                        </fieldset>
-                    </div>
-                </div>
-
-                {/* Map (Placeholder) */}
-                <div className="mt-12 bg-white rounded-lg shadow-md p-6 border border-gray-100">
-                    <h2 className="text-2xl font-semibold text-gray-900 mb-6">Our Location</h2>
-                    <div className="h-64 rounded-lg overflow-hidden">
-                        {/* Replace with an actual map (e.g., Google Maps, Leaflet) */}
-                        <div className="w-full h-full bg-gray-200 flex items-center justify-center text-gray-500">
-                            Map Placeholder (Integrate Google Maps or similar here)
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+      <div ref={done} tabIndex={-1} className="outline-none">
+        <StatusMessage type="success"><p>{t("contactSaved")}: <b className="select-all">{ref}</b></p><p className="mt-2">{t("contactSavedText")}</p></StatusMessage>
+        <button type="button" onClick={() => setState("idle")} className="mt-4 text-blue-700 underline">{t("contactAnother")}</button>
+      </div>
     );
+
+  const field = (name, label, props) => {
+    const Input = name === "message" ? "textarea" : "input";
+    return (
+      <div>
+        <label htmlFor={name} className="block text-sm font-medium text-gray-700 mb-1">{t(label)}</label>
+        <Input
+          id={name}
+          name={name}
+          required
+          value={form[name]}
+          disabled={state === "sending"}
+          onChange={(e) => { setForm({ ...form, [name]: e.target.value }); setProblems({ ...problems, [name]: undefined }); }}
+          aria-invalid={!!problems[name]}
+          aria-describedby={[problems[name] && `${name}-problem`, name === "message" && "message-count"].filter(Boolean).join(" ") || undefined}
+          className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100 ${problems[name] ? "border-red-500" : "border-gray-300"}`}
+          {...props}
+        />
+        {name === "message" && <p id="message-count" className="text-xs text-gray-600 text-right">{form.message.trim().length} / 3000 {t("charactersUsed")}</p>}
+        {problems[name] && <p id={`${name}-problem`} className="text-sm text-red-700">{t(problems[name])}</p>}
+      </div>
+    );
+  };
+  return (
+    <form ref={fields} onSubmit={submit} noValidate className="space-y-4">
+      <StatusMessage type="warning">{t("contactWarning")}</StatusMessage>
+      {field("name", "contactName", { autoComplete: "name", maxLength: 100 })}
+      {field("email", "contactEmail", { type: "email", autoComplete: "email", maxLength: 254 })}
+      {field("subject", "contactSubject", { maxLength: 150 })}
+      {field("message", "contactMessage", { rows: 6, maxLength: 3200 })}
+      {/* People do not see this field; programs fill it in. */}
+      <div aria-hidden="true" className="absolute -left-[9999px]"><label>Website<input name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} /></label></div>
+      {error && <StatusMessage>{t(error)}</StatusMessage>}
+      <button type="submit" disabled={state === "sending"} className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50">
+        {t(state === "sending" ? "sending" : "contactSend")}<PaperAirplaneIcon className="h-5 w-5" aria-hidden="true" />
+      </button>
+    </form>
+  );
 };
 
-// Custom Icon Component (since FacebookIcon isn't in Heroicons)
-const FacebookIcon = (props) => (
-    <svg
-        {...props}
-        fill="currentColor"
-        viewBox="0 0 24 24"
-        xmlns="http://www.w3.org/2000/svg"
-    >
-        <path d="M12 2.04C6.5 2.04 2 6.53 2 12.06c0 5.53 4.5 10.02 10 10.02s10-4.49 10-10.02c0-5.53-4.5-10.02-10-10.02zm4.14 7.71h-2.14c-.14 0-.28.02-.42.06v-2.2c.14-.02.28-.04.42-.04h1.72c.42 0 .76.34.76.76v2.42zm-2.14 6.46h-2.28V12.3h2.28v3.91zm-1.14-5.37h-.43c-.42 0-.76-.34-.76-.76s.34-.76.76-.76h.43c.42 0 .76.34.76.76s-.34.76-.76.76z" />
-    </svg>
-);
+const ContactPage = () => {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const [closed, setClosed] = useState(false);
+  const { data, isPending, isError, refetch } = useQuery({ queryKey: ["contact-form"], queryFn: getContactForm, retry: false, staleTime: 0, networkMode: "always" });
+  const ways = [
+    [MapPinIcon, "ourAddress", CONTACT.address[language === "bn" ? "bn" : "en"]],
+    [EnvelopeIcon, "emailUs", CONTACT.email, `mailto:${CONTACT.email}`],
+    [PhoneIcon, "callUs", CONTACT.phone, phoneLink],
+    [Facebook, "followUs", "Ukil Chamber", CONTACT.facebook],
+  ];
+  return (
+    <div className="py-10">
+      <div className="text-center mb-10">
+        <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">{t("contactTitle")}</h1>
+        <p className="text-lg text-gray-600">{t("contactIntro")}</p>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <ul className="bg-white rounded-xl shadow p-6 md:p-8 space-y-6 self-start">
+          {ways.map(([Icon, key, text, to]) => (
+            <li key={key} className="flex items-start gap-4">
+              <Icon className="h-6 w-6 text-blue-600 mt-1 shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
+                <h2 className="font-semibold text-gray-900">{t(key)}</h2>
+                {to ? <a href={to} {...(to.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })} className="text-blue-700 hover:underline break-words">{text}</a> : <p className="text-gray-600">{text}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <section className="bg-white rounded-xl shadow p-6 md:p-8 relative overflow-hidden">
+          <h2 className="text-2xl font-semibold text-gray-900 mb-6">{t("sendUsMessage")}</h2>
+          {isPending ? <p className="text-gray-500">{t("loadingText")}</p>
+            : isError ? <StatusMessage onRetry={refetch}>{t("contactLoadFailed")}</StatusMessage>
+            : data?.open && !closed ? <ContactForm onClosed={() => setClosed(true)} />
+            : <StatusMessage type="info">{t("contactClosed")}</StatusMessage>}
+        </section>
+      </div>
+    </div>
+  );
+};
 
 export default ContactPage;

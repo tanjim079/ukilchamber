@@ -68,6 +68,7 @@ const Profile = () => {
           <h2 className="text-xl font-bold mb-4">{t("myConsultations")}</h2>
           <BookingList side="Client" />
         </section>
+        <Link to="/account/delete" className="text-red-700 underline justify-self-start">{t("deleteAccount")}</Link>
       </div>
     </div>
   );
