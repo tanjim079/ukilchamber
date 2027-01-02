@@ -4,7 +4,8 @@ import { useTranslation } from "../../hooks/useTranslation";
 import { isFile, momentOf, timeOf } from "../../chat/messages";
 
 // status: what to say below an own message (sending, sent, seen), or nothing
-const Message = memo(function Message({ message, mine, status, language, onOpen, busy, children }) {
+// watched: its end is marked, so that useReadMarks can see when it was on the screen
+const Message = memo(function Message({ message, mine, status, language, onOpen, busy, watched, children }) {
   const { t } = useTranslation();
   return (
     <li className={`flex ${mine ? "justify-end" : "justify-start"}`}>
@@ -26,6 +27,7 @@ const Message = memo(function Message({ message, mine, status, language, onOpen,
         )}
         {children}
       </div>
+      {watched && <span data-end={message.id} aria-hidden="true" className="self-end w-px h-px" />}
     </li>
   );
 });

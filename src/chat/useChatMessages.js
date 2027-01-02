@@ -5,6 +5,7 @@ import { isAfter, merge } from "./messages";
 
 const POLL_LIVE = 60_000; // also finds what a live connection lost without a word
 const POLL_ALONE = 10_000;
+const MOST_PAGES = 12;
 
 // The messages of one open chat. A page at a time comes from the database; new ones arrive through
 // Realtime, one by one, without loading the list again.
@@ -13,8 +14,8 @@ const POLL_ALONE = 10_000;
 // move it, never a live message: after an interruption, live messages may arrive before the gap in
 // front of them is filled. Whenever the connection is made again, and now and then in between,
 // everything after the cursor is fetched and merged by id.
-export function useChatMessages(conversationId, { otherId, onLost } = {}) {
-  const [state, setState] = useState({ rows: [], older: false, status: "loading", trouble: false, otherRead: null });
+export function useChatMessages(conversationId, { otherId, userId, onLost } = {}) {
+  const [state, setState] = useState({ rows: [], older: false, status: "loading", trouble: false, otherRead: null, myRead: null });
   const [live, setLive] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const tools = useRef({});
@@ -70,7 +71,8 @@ export function useChatMessages(conversationId, { otherId, onLost } = {}) {
         add([{ id: m.id, sender_id: m.sender_id, content: m.content, created_at: m.created_at, storage_path: m.storage_path, old_file: !!m.file_url }]);
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_reads", filter }, ({ new: r }) => {
-        if (!gone && r?.user_id === otherId) setState((s) => { const place = { created_at: r.read_at, id: r.read_id }; return s.otherRead && !isAfter(place, s.otherRead) ? s : { ...s, otherRead: place }; });
+        const whose = { [otherId]: "otherRead", [userId]: "myRead" }[r?.user_id]; // myRead: from another tab or device
+        if (!gone && whose) setState((s) => { const place = { created_at: r.read_at, id: r.read_id }; return s[whose] && !isAfter(place, s[whose]) ? s : { ...s, [whose]: place }; });
       })
       // "Joined" comes before the database part is ready; this message says that it is.
       .on("system", {}, (m) => { if (m.extension === "postgres_changes") connection(m.status === "ok"); })
@@ -88,19 +90,27 @@ export function useChatMessages(conversationId, { otherId, onLost } = {}) {
       document.removeEventListener("visibilitychange", wake);
       supabase.removeChannel(channel);
     };
-  }, [conversationId, otherId, add]);
+  }, [conversationId, otherId, userId, add]);
 
   const first = state.rows[0];
-  const loadOlder = useCallback(async () => {
-    if (tools.current.older || !first) return;
+  // One page, or with `back` as many as it takes to reach that place, but not without an end
+  const loadOlder = useCallback(async (back = null) => {
+    if (tools.current.older || !first) return false;
     tools.current.older = true;
     setLoadingOlder(true);
     try {
-      const page = await getMessages(conversationId, { before: first });
-      setState((s) => ({ ...s, rows: merge(s.rows, page.rows), older: page.more, trouble: false }));
+      let before = first, more = true;
+      for (let pages = 0; more && pages < (back ? MOST_PAGES : 1); pages++) {
+        const page = await getMessages(conversationId, { before });
+        before = page.rows[0];
+        more = page.more && (!back || isAfter(before, back));
+        setState((s) => ({ ...s, rows: merge(s.rows, page.rows), older: page.more, trouble: false }));
+      }
+      return !more;
     } catch (err) {
       console.error("Older messages could not be loaded:", err.code || err.name);
       setState((s) => ({ ...s, trouble: true }));
+      return false;
     } finally {
       tools.current.older = false;
       setLoadingOlder(false);

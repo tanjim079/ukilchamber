@@ -61,5 +61,7 @@ const REFUSALS = {
   step_not_allowed: "statusChangedMeanwhile",
   reference_missing: "referenceMissing",
   reference_reused: "referenceReused",
+  no_partial_refund: "noPartialRefund",
+  chat_over: "chatIsOver",
 };
 export const refusalKey = (error, fallback = "actionFailed") => REFUSALS[error?.message] || fallback;

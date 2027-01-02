@@ -20,7 +20,9 @@ export const getChats = (last) =>
   call("my_chats", { p_limit: 20, ...(last && { p_before_at: last.place, p_before_id: last.conversation_id }) });
 export const getChat = (id) => call("my_chat", { p_conversation: id });
 export const getUnreadChats = () => call("my_unread_chats");
-export const markChatRead = (id, messageId) => call("mark_chat_read", { p_conversation: id, p_message: messageId });
+// "All of these were on my screen": the other person's messages from one to another, and how many
+export const markChatRead = (id, from, to, count) => call("mark_chat_read", { p_conversation: id, p_from: from, p_to: to, p_count: count });
+export const markAllChatRead = (id, to) => call("mark_all_chat_read", { p_conversation: id, p_to: to });
 
 const ALREADY_THERE = "23505";
 const NOT_ALLOWED = "42501";

@@ -27,7 +27,7 @@ export function useMyChats() {
 // on the page. row: null when it does not exist or is somebody else's.
 export function useChat(id) {
   const { user } = useAuth();
-  const query = useQuery({ queryKey: ["chats", user?.id, "one", id], queryFn: () => getChat(id), enabled: !!user, ...settings });
+  const query = useQuery({ queryKey: ["chats", user?.id, "one", id], queryFn: () => getChat(id), enabled: !!user, ...settings, gcTime: 0 }); // never an old answer: where the reader stopped is in it
   return {
     row: query.data,
     readAt: query.dataUpdatedAt,

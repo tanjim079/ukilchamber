@@ -1,5 +1,5 @@
 // Pure rules about the order of messages.
-const time = (m) => m.created_at || ""; // none: before all others, as in the database
+const time = (m) => (m.created_at && m.created_at !== "-infinity" ? m.created_at : ""); // none: before all others, as in the database
 export const isAfter = (a, b) => time(a) > time(b) || (time(a) === time(b) && a.id > b.id);
 
 // Adds rows without doubles and in order. Returns the same list when nothing is new.

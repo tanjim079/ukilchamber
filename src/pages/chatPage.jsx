@@ -12,6 +12,7 @@ import StatusMessage from "../components/common/StatusMessage";
 // Explains why nothing can be sent
 const NOTICE = {
   expired: "chatExpiredNotice", paused: "chatPausedNotice", history: "chatHistoryNotice", refund_review: "chatRefundReviewNotice",
+  refund_decision: "chatRefundDecisionNotice", read_only: "chatReadOnlyNotice",
   waiting_acceptance: "chatWaitingNotice", waiting_payment: "chatWaitingNotice",
 };
 

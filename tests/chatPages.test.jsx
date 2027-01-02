@@ -40,6 +40,10 @@ it('marks the unread chat in the menu and in the list, and it is gone after read
   hide();
   await show(chat);
   await screen.findByText('row 94');
+  // CHAT-07: 20 of the 48 were loaded. Until Phase 5 opening the chat made all 48 read.
+  await act(() => new Promise((done) => setTimeout(done, 300)));
+  expect((await api.db()).chat_reads).toHaveLength(0);
+  await userEvent.click(await screen.findByText('প্রথম না-পড়া বার্তায় যান'));
   await waitFor(async () => expect((await api.db()).chat_reads).toHaveLength(1));
   hide();
   await show('/client-messages');
@@ -85,7 +89,7 @@ it('searches through the server, in this chat only', async () => {
 
 it('a refund in review closes the form, says why, and keeps the history', async () => {
   await signIn('client');
-  await api.set({ answer: { 'POST /rest/v1/rpc/my_chat': { conversation_id: IDS.conversation, booking_id: 'b2', side: 'Client', client_id: IDS.client, lawyer_id: IDS.lawyer, other_name: 'Test Lawyer', chat_state: 'refund_review', checked_at: new Date().toISOString(), unread: 0 } } });
+  await api.set({ answer: { 'POST /rest/v1/rpc/my_chat': { conversation_id: IDS.conversation, booking_id: 'b2', side: 'Client', client_id: IDS.client, lawyer_id: IDS.lawyer, other_name: 'Test Lawyer', chat_state: 'refund_review', checked_at: new Date().toISOString(), unread: 0, my_read: { created_at: '-infinity', id: '0' } } } });
   await show(chat);
   await screen.findByText(/রিফান্ডের কাজ চলছে/);
   expect(screen.queryByPlaceholderText('বার্তা লিখুন...')).toBeNull();
