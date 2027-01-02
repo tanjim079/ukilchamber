@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "../../hooks/useTranslation";
+import { useAreaName } from "../../hooks/useAreaName";
 import { bookingNow } from "../../utils/bookingState";
 import ChatStatus from "../chat/ChatStatus";
 import BookingBadges from "./BookingBadges";
@@ -16,6 +17,7 @@ const RED = button + "bg-red-600 text-white hover:bg-red-700";
 // onAct(name, row): opens the dialog of an action, or pays
 const BookingCard = ({ row: read, readAt, now, paying, onAct }) => {
   const { t } = useTranslation();
+  const areaName = useAreaName();
   const row = bookingNow(read, readAt, now);
   const isClient = row.side === "Client";
   const over = ["rejected", "cancelled", "expired"].includes(row.booking_state);
@@ -38,7 +40,7 @@ const BookingCard = ({ row: read, readAt, now, paying, onAct }) => {
       <div className="flex flex-wrap justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold text-lg break-words">{row.other_name || t(isClient ? "roleLawyer" : "roleClient")}</p>
-          <p className="text-sm text-gray-600">{isClient && row.specialization && `${row.specialization} · `}{t("bookingRef")} {row.ref}</p>
+          <p className="text-sm text-gray-600">{isClient && row.specialization && `${areaName(row.specialization)} · `}{t("bookingRef")} {row.ref}</p>
         </div>
         <BookingBadges row={row} />
       </div>

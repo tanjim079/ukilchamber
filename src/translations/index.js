@@ -1,12 +1,14 @@
 import { booking } from "./booking.js";
 import { payment } from "./payment.js";
 import { chat } from "./chat.js";
+import { site } from "./site.js";
 
 export const translations = {
   en: {
     ...booking.en,
     ...payment.en,
     ...chat.en,
+    ...site.en,
     loginAsLawyerLink: "Login as Lawyer",
 
     // Navigation
@@ -23,7 +25,7 @@ export const translations = {
 
     // Hero Section
     heroTitle: 'Legal Help Made Simple & Accessible',
-    heroSubtitle: 'Connect with experienced lawyers, get professional legal advice, and manage your legal matters all in one place.',
+    heroSubtitle: "Find a lawyer, book a time and talk about your matter online.",
     findLawyer: 'Find a Lawyer',
     getStarted: 'Get Started',
 
@@ -37,11 +39,11 @@ export const translations = {
 
     // Features
     easySearch: 'Easy Search',
-    easySearchDesc: 'Find the perfect lawyer for your case with our advanced search system.',
+    easySearchDesc: "Search by name or practice area, and filter by experience and fee.",
     verifiedExperts: "Lawyer Profiles",
     verifiedExpertsDesc: "See each lawyer's practice area, bar number and fee. Lawyers add these details themselves, and we have not verified them yet.",
     easyScheduling: 'Easy Scheduling',
-    easySchedulingDesc: 'Book and manage consultations with just a few clicks.',
+    easySchedulingDesc: "See which times are free, book one, and ask for another time if you need to.",
 
 
     //
@@ -54,7 +56,7 @@ export const translations = {
     bookConsultation: 'Book Consultation',
     scheduleAMeetingAtYourConvenience: 'Schedule a meeting at your convenience',
     getHelp: 'Get Help',
-    receiveExpertLegalAssistance: 'Receive expert legal assistance',
+    receiveExpertLegalAssistance: "Chat with the lawyer once the booking is accepted and the payment is verified",
 
     //
     readyToGetStarted: 'Ready to get started?',
@@ -68,7 +70,7 @@ export const translations = {
     //--------------------------------------------StartLawResouches -------------------------------------------------
 
     LegalResourcesInformation: "Legal Resources & Information",
-    AccessComprehensiveLegalInformation: "Access comprehensive legal information and resources to help you understand your rights and legal options.",
+    AccessComprehensiveLegalInformation: "See which areas of law there are, and find a lawyer for yours.",
     PracticeAreas: "Practice Areas",
     FamilyLaw: "Family Law",
     Divorce: "Divorce",
@@ -78,9 +80,6 @@ export const translations = {
     DomesticViolence: "Domestic Violence",
     CriminalLaw: "Criminal Law",
     CriminalDefense: "Criminal Defense",
-    DUI: "DUI",
-    DrugOffenses: "Drug Offenses",
-    WhiteCollarCrime: "White Collar Crime",
     Appeals: "Appeals",
     BusinessLaw: "Business Law",
     Contracts: "Contracts",
@@ -102,43 +101,23 @@ export const translations = {
     Licensing: "Licensing",
     LaborEmploymentLaw: "Labor & Employment Law",
     EmploymentContracts: "Employment Contracts",
-    WageHourLaws: "Wage & Hour Laws",
     WorkplaceDiscrimination: "Workplace Discrimination",
     Unions: "Unions",
     EmployeeRights: "Employee Rights",
     ImmigrationLaw: "Immigration Law",
     Visas: "Visas",
-    GreenCards: "Green Cards",
     Citizenship: "Citizenship",
     WorkPermits: "Work Permits",
-    DeportationDefense: "Deportation Defense",
-    PersonalInjuryLaw: "Personal Injury Law",
-    CarAccidents: "Car Accidents",
-    MedicalMalpractice: "Medical Malpractice",
-    SlipFall: "Slip & Fall",
-    ProductLiability: "Product Liability",
-    WorkplaceInjuries: "Workplace Injuries",
     TaxLaw: "Tax Law",
     TaxPlanning: "Tax Planning",
     TaxPreparation: "Tax Preparation",
     TaxLitigation: "Tax Litigation",
-    IRSIssues: "IRS Issues",
-    EstateTaxes: "Estate Taxes",
     EstatePlanningLaw: "Estate Planning Law",
     Wills: "Wills",
-    Trusts: "Trusts",
-    Probate: "Probate",
     PowerOfAttorney: "Power of Attorney",
     NeedProfessionalLegalHelp: "Need Professional Legal Help?",
-    OurNetworkOfExperiencedLawyers: "Our network of experienced lawyers is ready to assist you with your legal matters.",
+    OurNetworkOfExperiencedLawyers: "Search the lawyers on this website by practice area.",
     FindALawyerNow: "Find a Lawyer Now",
-    WhatShouldIDoAfterCarAccident: "What should I do after a car accident?",
-    EnsureSafety: "Ensure safety, call emergency services, document the scene, exchange information, and contact your insurance company. Consider consulting a personal injury lawyer.",
-    DoINeedAWill: "Do I need a will?",
-    YesHavingAWillIsImportant: "Yes, having a will is important to ensure your assets are distributed according to your wishes and to protect your loved ones after your passing.",
-    WhatAreMyRightsAsTenant: "What are my rights as a tenant?",
-    TenantsRights: "Tenants have rights to a habitable living space, privacy, security deposit protection, and proper notice before entry or eviction.",
-    CommonLegalQuestions: "Common Legal Questions",
 
     //--------------------------------------------EndLawResouches -------------------------------------------------
     //footer
@@ -147,7 +126,7 @@ export const translations = {
     faq: 'FAQ',
     contact: 'Contact',
     help: 'Help',
-    footerTagline: 'Your trusted legal assistant',
+    footerTagline: "Find a lawyer and book a consultation online",
     copyright: 'Copyright',
 
 
@@ -191,7 +170,7 @@ export const translations = {
 
     //
     createLawyerAccount: "Create Lawyer Account",
-    joinNetwork: "Join the network of trusted lawyers",
+    joinNetwork: "Offer your consultations on Ukil Chamber",
     barNumber: "Bar Number",
     specialization: "Specialization",
     selectSpecialization: "Select Specialization",
@@ -238,7 +217,6 @@ export const translations = {
     saveFailed: "Your changes were not saved. What you typed is still here, so please try again.",
     profileSaved: "Profile updated successfully",
     statusUpdateFailed: "The booking was not updated. Please try again.",
-    contactFormUnavailable: "This form is not available yet. Please contact us by email or phone.",
     chatOpenFailed: "The chat could not be opened. Please try again.",
     chatNotFound: "This conversation was not found, or it is not yours.",
     messageNotSent: "Your message was not sent. It is still in the box, so please try again.",
@@ -440,6 +418,7 @@ export const translations = {
     ...booking.bn,
     ...payment.bn,
     ...chat.bn,
+    ...site.bn,
 
     // Navigation
     home: 'হোম',
@@ -455,7 +434,7 @@ export const translations = {
 
     // Hero Section
     heroTitle: 'সহজ ও সুলভ আইনি সহায়তা',
-    heroSubtitle: 'অভিজ্ঞ আইনজীবীদের সাথে যোগাযোগ করুন, পেশাদার আইনি পরামর্শ নিন এবং আপনার আইনি বিষয়গুলি একই স্থানে পরিচালনা করুন।',
+    heroSubtitle: "আইনজীবী খুঁজুন, সময় বুক করুন এবং আপনার বিষয় নিয়ে অনলাইনে কথা বলুন।",
     findLawyer: 'আইনজীবী খুঁজুন',
     getStarted: 'শুরু করুন',
 
@@ -469,11 +448,11 @@ export const translations = {
 
     // Features
     easySearch: 'সহজ অনুসন্ধান',
-    easySearchDesc: 'আমাদের উন্নত অনুসন্ধান সিস্টেমের মাধ্যমে আপনার মামলার জন্য সঠিক আইনজীবী খুঁজুন।',
+    easySearchDesc: "নাম বা কাজের ক্ষেত্র দিয়ে খুঁজুন। অভিজ্ঞতা ও ফি দিয়ে বাছাই করুন।",
     verifiedExperts: "আইনজীবীর প্রোফাইল",
     verifiedExpertsDesc: "প্রত্যেক আইনজীবীর কাজের ক্ষেত্র, বার নম্বর ও ফি দেখুন। এসব তথ্য আইনজীবীরা নিজেরা দেন, আমরা এখনও যাচাই করিনি।",
     easyScheduling: 'সহজ সময়সূচী',
-    easySchedulingDesc: 'কয়েকটি ক্লিকেই পরামর্শ বুক করুন এবং পরিচালনা করুন।',
+    easySchedulingDesc: "কোন সময় ফাঁকা আছে দেখে বুক করুন। দরকার হলে সময় বদলের অনুরোধ করুন।",
 
 
 
@@ -487,7 +466,7 @@ export const translations = {
     bookConsultation: 'পরামর্শ বুক করুন',
     scheduleAMeetingAtYourConvenience: 'আপনার সুবিধামতো একটি মিটিং নির্ধারণ করুন',
     getHelp: 'সাহায্য নিন',
-    receiveExpertLegalAssistance: 'বিশেষজ্ঞ আইনগত সহায়তা গ্রহণ করুন',
+    receiveExpertLegalAssistance: "আইনজীবী বুকিং গ্রহণ করলে এবং পেমেন্ট যাচাই হলে চ্যাট করুন",
 
     //
     readyToGetStarted: 'শুরু করতে প্রস্তুত?',
@@ -500,7 +479,7 @@ export const translations = {
 
     //---------------------------------------------------StartLawResouches-----------------------------
     LegalResourcesInformation: "আইনি সম্পদ ও তথ্য",
-    AccessComprehensiveLegalInformation: "আপনার অধিকার এবং আইনি বিকল্পগুলি বুঝতে সহায়তা করতে বিস্তৃত আইনি তথ্য এবং সম্পদ অ্যাক্সেস করুন।",
+    AccessComprehensiveLegalInformation: "আইনের কোন কোন ক্ষেত্র আছে দেখুন এবং আপনার বিষয়ের আইনজীবী খুঁজুন।",
     PracticeAreas: "প্র্যাকটিস এরিয়া",
     FamilyLaw: "পারিবারিক আইন",
     Divorce: "তালাক",
@@ -510,9 +489,6 @@ export const translations = {
     DomesticViolence: "গার্হস্থ্য সহিংসতা",
     CriminalLaw: "অপরাধ আইন",
     CriminalDefense: "অপরাধ প্রতিরক্ষা",
-    DUI: "ড্রাইভিং আন্ডার দ্য ইনফ্লুয়েন্স",
-    DrugOffenses: "মাদক অপরাধ",
-    WhiteCollarCrime: "সাদা কলারের অপরাধ",
     Appeals: "আপিল",
     BusinessLaw: "ব্যবসায়িক আইন",
     Contracts: "চুক্তি",
@@ -534,43 +510,23 @@ export const translations = {
     Licensing: "লাইসেন্সিং",
     LaborEmploymentLaw: "শ্রম ও কর্মসংস্থান আইন",
     EmploymentContracts: "কর্মসংস্থান চুক্তি",
-    WageHourLaws: "মজুরি ও ঘণ্টার আইন",
     WorkplaceDiscrimination: "কর্মক্ষেত্রে বৈষম্য",
     Unions: "সংগঠন",
     EmployeeRights: "কর্মচারীর অধিকার",
     ImmigrationLaw: "প্রবাসী আইন",
     Visas: "ভিসা",
-    GreenCards: "গ্রীন কার্ড",
     Citizenship: "নাগরিকত্ব",
     WorkPermits: "কর্ম অনুমতি",
-    DeportationDefense: "বহিষ্কার প্রতিরক্ষা",
-    PersonalInjuryLaw: "ব্যক্তিগত আঘাত আইন",
-    CarAccidents: "গাড়ি দুর্ঘটনা",
-    MedicalMalpractice: "চিকিৎসা অবহেলা",
-    SlipFall: "পিছলে পড়া",
-    ProductLiability: "পণ্যের দায়িত্ব",
-    WorkplaceInjuries: "কর্মক্ষেত্রে আঘাত",
     TaxLaw: "ট্যাক্স আইন",
     TaxPlanning: "ট্যাক্স পরিকল্পনা",
     TaxPreparation: "ট্যাক্স প্রস্তুতি",
     TaxLitigation: "ট্যাক্স মামলা",
-    IRSIssues: "আইআরএস সমস্যা",
-    EstateTaxes: "এস্টেট ট্যাক্স",
     EstatePlanningLaw: "এস্টেট পরিকল্পনা আইন",
     Wills: "ইচ্ছাপত্র",
-    Trusts: "ট্রাস্ট",
-    Probate: "প্রোবেট",
     PowerOfAttorney: "অ্যাটর্নির ক্ষমতা",
     NeedProfessionalLegalHelp: "প্রফেশনাল আইনি সাহায্যের প্রয়োজন?",
-    OurNetworkOfExperiencedLawyers: "আমাদের অভিজ্ঞ আইনজীবীদের নেটওয়ার্ক আপনার আইনি বিষয়গুলির সহায়তা করতে প্রস্তুত।",
+    OurNetworkOfExperiencedLawyers: "এই ওয়েবসাইটের আইনজীবীদের কাজের ক্ষেত্র দিয়ে খুঁজুন।",
     FindALawyerNow: "এখনই একজন আইনজীবী খুঁজুন",
-    WhatShouldIDoAfterCarAccident: "গাড়ি দুর্ঘটনার পর আমাকে কী করতে হবে?",
-    EnsureSafety: "নিরাপত্তা নিশ্চিত করুন, জরুরি পরিষেবা ডাকুন, দৃশ্যটি ডকুমেন্ট করুন, তথ্য বিনিময় করুন এবং আপনার বীমা সংস্থার সাথে যোগাযোগ করুন। ব্যক্তিগত আঘাতের আইনজীবীর সাথে পরামর্শ করার কথা বিবেচনা করুন।",
-    DoINeedAWill: "আমি কি একটি ইচ্ছাপত্র তৈরি করতে হবে?",
-    YesHavingAWillIsImportant: "হ্যাঁ, একটি ইচ্ছাপত্র থাকা গুরুত্বপূর্ণ যাতে আপনার সম্পত্তি আপনার ইচ্ছার অনুযায়ী বিতরণ হয় এবং আপনার প্রিয়জনদের সুরক্ষা দেয়।",
-    WhatAreMyRightsAsTenant: "একজন ভাড়াটিয়া হিসাবে আমার অধিকার কী?",
-    TenantsRights: "ভাড়াটিয়াদের বসবাসযোগ্য স্থান, গোপনীয়তা, সুরক্ষা জামানত সুরক্ষা এবং প্রবেশ বা উচ্ছেদের আগে সঠিক নোটিশ পাওয়ার অধিকার রয়েছে।",
-    CommonLegalQuestions: "সাধারণ আইনি প্রশ্ন",
 
     //----------------------------------------------------EndLawResources------------------------------------------
     //footer
@@ -579,7 +535,7 @@ export const translations = {
     faq: 'প্রশ্নোত্তর',
     contact: 'যোগাযোগ',
     help: 'সাহায্য',
-    footerTagline: 'আপনার বিশ্বস্ত আইন সহায়ক',
+    footerTagline: "অনলাইনে আইনজীবী খুঁজুন ও পরামর্শ বুক করুন",
     copyright: 'স্বত্বাধিকার',
 
     // Auth & Login Page
@@ -622,7 +578,7 @@ export const translations = {
 
     //
     createLawyerAccount: "আইনজীবী অ্যাকাউন্ট তৈরি করুন",
-    joinNetwork: "বিশ্বস্ত আইনজীবীদের নেটওয়ার্কে যোগ দিন",
+    joinNetwork: "উকিল চেম্বারে আপনার পরামর্শ সেবা দিন",
     barNumber: "বার নম্বর",
     specialization: "বিশেষজ্ঞতা",
     selectSpecialization: "বিশেষজ্ঞতা নির্বাচন করুন",
@@ -664,7 +620,6 @@ export const translations = {
     saveFailed: "পরিবর্তন সংরক্ষণ হয়নি। আপনার লেখা মুছে যায়নি, আবার চেষ্টা করুন।",
     profileSaved: "প্রোফাইল সংরক্ষণ হয়েছে",
     statusUpdateFailed: "বুকিংয়ের অবস্থা বদলানো যায়নি। আবার চেষ্টা করুন।",
-    contactFormUnavailable: "এই ফর্ম এখনও চালু হয়নি। অনুগ্রহ করে ইমেইল বা ফোনে যোগাযোগ করুন।",
     chatOpenFailed: "চ্যাট খোলা যায়নি। আবার চেষ্টা করুন।",
     chatNotFound: "এই কথোপকথন পাওয়া যায়নি, অথবা এটি আপনার নয়।",
     messageNotSent: "বার্তা পাঠানো যায়নি। লেখাটি বক্সেই আছে, আবার চেষ্টা করুন।",

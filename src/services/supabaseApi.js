@@ -13,3 +13,10 @@ export const getLawyers = async () => {
 
   return data;
 };
+
+// One approved lawyer for the public profile, or null
+export const getLawyer = async (id) => {
+  const { data, error } = await supabase.from("lawyers").select(PUBLIC_LAWYER_COLUMNS).eq("id", id).eq("approval_status", "approved").maybeSingle();
+  if (error) throw error;
+  return data;
+};

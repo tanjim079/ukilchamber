@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { useNotification } from "../../contexts/NotificationContext";
 import { useTranslation } from "../../hooks/useTranslation";
+import { useAreaName } from "../../hooks/useAreaName";
 import { getLawyer, reviewLawyer } from "../../services/adminService";
 import { actionText } from "../../utils/adminActions";
 import { formatDate } from "../../utils/formatDate";
@@ -32,6 +33,7 @@ const AdminLawyer = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const areaName = useAreaName();
   const { addNotification } = useNotification();
   const queries = useQueryClient();
   const [step, setStep] = useState(null);
@@ -57,7 +59,7 @@ const AdminLawyer = () => {
   const facts = [
     ["email", lawyer.email],
     ["phoneNumber", lawyer.phone],
-    ["specialization", lawyer.specialization],
+    ["specialization", areaName(lawyer.specialization)],
     ["barNumber", lawyer.bar_number],
     ["experienceYears", lawyer.experience],
     ["consultationFee", lawyer.consultation_fee && `${lawyer.consultation_fee} BDT`],

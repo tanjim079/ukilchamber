@@ -18,17 +18,6 @@ export const profileProblem = (role, form) => {
   return phoneProblem(form.phone);
 };
 
-export const SPECIALIZATIONS = [
-  "Corporate Law",
-  "Criminal Law",
-  "Family Law",
-  "Immigration Law",
-  "Intellectual Property",
-  "Real Estate Law",
-  "Tax Law",
-  "Other",
-];
-
 // What went wrong at login. Never says whether the email address has an account.
 export const loginProblem = (error) => {
   if (error?.code === "email_not_confirmed") return "emailNotConfirmed";

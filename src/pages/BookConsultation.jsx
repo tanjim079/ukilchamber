@@ -6,6 +6,7 @@ import { PUBLIC_LAWYER_COLUMNS } from "../services/lawyerColumns";
 import { createBooking, getBookings, startPayment } from "../services/bookingService";
 import { useAuth } from "../contexts/AuthContext";
 import { useTranslation } from "../hooks/useTranslation";
+import { useAreaName } from "../hooks/useAreaName";
 import { useNow } from "../hooks/useNow";
 import SlotPicker from "../components/booking/SlotPicker";
 import PayDeadline from "../components/booking/PayDeadline";
@@ -39,6 +40,7 @@ const BookConsultation = () => {
 
   const { user, isAuthenticated, isClient, loading: accountLoading } = useAuth();
   const { t } = useTranslation();
+  const areaName = useAreaName();
 
   const [lawyer, setLawyer] = useState(null);
   const [selectedDate, setSelectedDate] = useState("");
@@ -252,7 +254,7 @@ const BookConsultation = () => {
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             {[
               ["lawyerLabel", `${lawyer.first_name || ""} ${lawyer.last_name || ""}`.trim()],
-              ["specialization", lawyer.specialization],
+              ["specialization", areaName(lawyer.specialization)],
               ["date", dateIsValid && selectedDate],
               ["time", selectedTime],
               ["duration", lawyer.consultation_minutes && `${lawyer.consultation_minutes} ${t("minutesUnit")}`],

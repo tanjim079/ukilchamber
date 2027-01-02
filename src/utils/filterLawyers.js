@@ -1,101 +1,27 @@
-export function filterLawyers(lawyers, filters) {
+import { areaOf, searchText } from "../data/specializations";
 
-  const {
-    searchQuery,
-    specialization,
-    experience,
-    location,
-    priceRange,
-    rating
-  } = filters;
+// Ranges include the first number and not the second, so nobody is in two of them.
+export const EXPERIENCE = { "0-5": [0, 5], "5-10": [5, 10], "10-15": [10, 15], "15-plus": [15, Infinity] };
+export const FEES = { "0-500": [0, 500], "500-1000": [500, 1000], "1000-2000": [1000, 2000], "2000-plus": [2000, Infinity] };
 
-  let filtered = [...lawyers];
+// Bangla digits too; text without a number is unknown, and unknown is in no range.
+const numberIn = (value) => {
+  const found = /\d+(\.\d+)?/.exec(String(value ?? "").replace(/[০-৯]/g, (d) => "০১২৩৪৫৬৭৮৯".indexOf(d)));
+  return found ? Number(found[0]) : null;
+};
+const within = (value, range) => {
+  const n = numberIn(value);
+  return !range || (n !== null && n >= range[0] && n < range[1]);
+};
 
-  if (searchQuery) {
-
-    const query = searchQuery.toLowerCase();
-
-    filtered = filtered.filter((lawyer) => {
-      const fullName = `${lawyer?.first_name || ""} ${lawyer?.last_name || ""}`.toLowerCase();
-      return (
-        fullName.includes(query) ||
-        lawyer?.specialization?.toLowerCase().includes(query) ||
-        lawyer?.location?.toLowerCase().includes(query)
-      );
-    });
-
-  }
-
-  if (specialization) {
-
-    filtered = filtered.filter(
-      (lawyer) =>
-        lawyer.specialization?.toLowerCase() ===
-        specialization.toLowerCase()
-    );
-
-  }
-
-  if (experience) {
-
-    const [min, max] = experience
-      .split("-")
-      .map((num) => (num === "plus" ? Infinity : parseInt(num)));
-
-    filtered = filtered.filter((lawyer) => {
-
-      const years = parseInt(lawyer.experience) || 0;
-
-      return years >= min && (!max || years <= max || max === Infinity);
-
-    });
-
-  }
-
-  if (location) {
-
-    filtered = filtered.filter(
-      (lawyer) =>
-        lawyer.location?.toLowerCase() === location.toLowerCase()
-    );
-
-  }
-
-  if (priceRange) {
-
-    const [min, max] = priceRange
-      .split("-")
-      .map((num) => (num === "plus" ? Infinity : parseInt(num)));
-
-    filtered = filtered.filter((lawyer) => {
-
-      const fee = parseInt(lawyer.consultation_fee) || 0;
-
-      return fee >= min && (!max || fee <= max || max === Infinity);
-
-    });
-
-  }
-
-  if (rating) {
-
-    const [min, max] = rating
-      .split("-")
-      .map((num) => (num === "plus" ? 5 : parseFloat(num)));
-
-    filtered = filtered.filter((lawyer) => {
-
-      const rate = parseFloat(lawyer.rating) || 0;
-
-      // No rating is not the same as a low rating.
-      if (!rate) return false;
-
-      return rate >= min && (!max || rate <= max || max === 5);
-
-    });
-
-  }
-
-  return filtered;
-
+// filters: { search, area, experience, fee }, each optional. All of them must fit.
+// area "other": also what is not in the list, so that no lawyer can only be found by name
+export function filterLawyers(lawyers, { search, area, experience, fee } = {}) {
+  const words = searchText(search).split(" ").filter(Boolean);
+  return lawyers.filter((l) => {
+    const known = areaOf(l.specialization);
+    const text = searchText([l.first_name, l.last_name, l.specialization, known?.en, known?.bn, l.bar_number].filter(Boolean).join(" "));
+    return words.every((w) => text.includes(w)) && (!area || (known?.id || "other") === area)
+      && within(l.experience, EXPERIENCE[experience]) && (!FEES[fee] || Number(l.consultation_fee) > 0) && within(l.consultation_fee, FEES[fee]);
+  });
 }

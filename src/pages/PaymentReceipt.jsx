@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "../hooks/useTranslation";
+import { useAreaName } from "../hooks/useAreaName";
 import { getReceipt } from "../services/bookingService";
 import { formatDate } from "../utils/formatDate";
 import { bdt } from "../utils/money";
@@ -10,6 +11,7 @@ import logo from "../assets/logo-dark.png";
 // Exists for verified payments only, and says when it was no real money.
 const PaymentReceipt = () => {
   const { t } = useTranslation();
+  const areaName = useAreaName();
   const { id } = useParams();
   const { data: r, isPending, isError, refetch } = useQuery({
     queryKey: ["bookings", "receipt", id], queryFn: () => getReceipt(id), staleTime: 0, retry: false, networkMode: "always",
@@ -40,7 +42,7 @@ const PaymentReceipt = () => {
               ["bookingRef", r.ref],
               ["clientLabel", r.client_name],
               ["lawyerLabel", r.lawyer_name],
-              ["specialization", r.specialization],
+              ["specialization", areaName(r.specialization)],
               ["appointment", `${r.booking_date}, ${r.booking_time}`],
             ].filter(([, value]) => value).map(([key, value]) => (
               <div key={key} className="contents"><dt className="text-gray-600">{t(key)}</dt><dd className="font-medium break-all min-w-0">{value}</dd></div>

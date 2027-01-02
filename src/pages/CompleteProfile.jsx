@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { useLanguage } from "../contexts/LanguageContext";
 import { useTranslation } from "../hooks/useTranslation";
+import { areaOptions } from "../data/specializations";
 import { registerProfile } from "../services/accountService";
 import { homeFor, safePath } from "../utils/accountRoutes";
-import { profileProblem, SPECIALIZATIONS } from "../utils/accountRules";
+import { profileProblem } from "../utils/accountRules";
 import AuthCard from "../components/auth/AuthCard";
 import { Field, SubmitButton } from "../components/auth/fields";
 import StatusMessage from "../components/common/StatusMessage";
@@ -16,6 +18,7 @@ const REFUSALS = { role_conflict: "roleConflict", profile_incomplete: "fillAllFi
 const CompleteProfile = () => {
   const { user, role, refreshAccount, logout } = useAuth();
   const { t } = useTranslation();
+  const { language } = useLanguage();
   const { state } = useLocation();
   const hints = user.user_metadata || {};
 
@@ -87,7 +90,7 @@ const CompleteProfile = () => {
               label={t("specialization")}
               name="specialization"
               value={form.specialization}
-              options={[["", t("selectSpecialization")], ...SPECIALIZATIONS.map((s) => [s, s])]}
+              options={[["", t("selectSpecialization")], ...areaOptions(form.specialization, language)]}
               {...input}
             />
             <Field label={t("experienceYears")} name="experience" type="number" min="0" max="70" value={form.experience} {...input} />

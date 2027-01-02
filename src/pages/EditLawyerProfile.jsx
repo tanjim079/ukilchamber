@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../services/supabaseClient'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { SPECIALIZATIONS } from '../utils/accountRules'
+import { areaOptions } from '../data/specializations'
+import { useLanguage } from '../contexts/LanguageContext'
 import { useTranslation } from '../hooks/useTranslation'
 import StatusMessage from '../components/common/StatusMessage'
 import WeeklyHours from '../components/booking/WeeklyHours'
@@ -16,6 +17,7 @@ import { PAYABLE } from '../utils/money'
 const EditLawyerProfile = () => {
 
 const { t } = useTranslation()
+const { language } = useLanguage()
 const { user:me, refreshAccount } = useAuth()
 const queryClient = useQueryClient()
 
@@ -274,9 +276,9 @@ onChange={(e)=>setSpecialization(e.target.value)}
 className="w-full border p-2 rounded mt-2"
 >
 <option value="">{t("selectSpecialization")}</option>
-{/* Keep a stored value that is not on today's list. */}
-{[...new Set([...SPECIALIZATIONS, specialization])].filter(Boolean).map(s=>(
-<option key={s} value={s}>{s}</option>
+{/* A stored value that is not on today's list stays as it is. */}
+{areaOptions(specialization, language).map(([value,label])=>(
+<option key={value} value={value}>{label}</option>
 ))}
 </select>
 </div>
@@ -405,6 +407,8 @@ className="w-full bg-blue-600 text-white py-3 rounded-lg text-lg hover:bg-blue-7
 </button>
 
 <DaysOff />
+
+<p className="mt-10 border-t pt-6"><Link to="/account/delete" className="text-red-700 underline">{t('deleteAccount')}</Link></p>
 
 <section aria-labelledby="preview-day" className="mt-10 border-t pt-6">
 <h2 id="preview-day" className="font-semibold text-lg">{t('previewDay')}</h2>

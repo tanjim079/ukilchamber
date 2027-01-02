@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "../../hooks/useTranslation";
+import { useAreaName } from "../../hooks/useAreaName";
 import { useNow } from "../../hooks/useNow";
 import { getBooking } from "../../services/bookingService";
 import { formatDate } from "../../utils/formatDate";
@@ -14,6 +15,7 @@ import PayDeadline from "./PayDeadline";
 // load: where it comes from (admins ask another function)
 const BookingDetails = ({ id, onClose, load = getBooking }) => {
   const { t } = useTranslation();
+  const areaName = useAreaName();
   const ref = useRef(null);
   const { data, dataUpdatedAt, isPending, isError, refetch } = useQuery({
     queryKey: ["bookings", "one", id],
@@ -53,7 +55,7 @@ const BookingDetails = ({ id, onClose, load = getBooking }) => {
             {[
               ["bookingRef", row.ref],
               ...people,
-              ["specialization", row.specialization],
+              ["specialization", areaName(row.specialization)],
               ["date", row.booking_date],
               ["time", row.booking_time],
               ["duration", row.duration_minutes && `${row.duration_minutes} ${t("minutesUnit")}`],

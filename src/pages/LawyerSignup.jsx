@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { useTranslation } from '../hooks/useTranslation';
+import { areaOptions } from '../data/specializations';
 import StatusMessage from '../components/common/StatusMessage';
 import AuthCard from '../components/auth/AuthCard';
-import { passwordProblem, profileProblem, signUpProblem, SPECIALIZATIONS } from '../utils/accountRules';
+import { passwordProblem, profileProblem, signUpProblem } from '../utils/accountRules';
 import { AiOutlineHome } from 'react-icons/ai';
 import logo from '../assets/logo-dark.png'
 
 export default function LawyerSignup() {
   const { t } = useTranslation();  // use the translation function
+  const { language } = useLanguage();
 
   const [formData, setFormData] = useState({
     email: '',
@@ -182,8 +185,8 @@ export default function LawyerSignup() {
                 onChange={handleChange}
               >
                 <option value="">{t('selectSpecialization')}</option>  {/* use translation key */}
-                {SPECIALIZATIONS.map(spec => (
-                  <option key={spec} value={spec}>{spec}</option>
+                {areaOptions('', language).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
                 ))}
               </select>
             </div>

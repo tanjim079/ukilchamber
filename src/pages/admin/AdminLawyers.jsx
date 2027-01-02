@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useListParams } from "../../hooks/useListParams";
 import { useTranslation } from "../../hooks/useTranslation";
+import { useAreaName } from "../../hooks/useAreaName";
 import { getLawyers } from "../../services/adminService";
 import { formatDate } from "../../utils/formatDate";
 import AdminTable from "../../components/admin/AdminTable";
@@ -12,6 +13,7 @@ const STATUSES = ["pending", "approved", "rejected", "suspended"];
 // queue: only complete profiles that wait for a decision, oldest first
 const AdminLawyers = ({ queue = false }) => {
   const { t } = useTranslation();
+  const areaName = useAreaName();
   const { search, status, pager, setSearch, setStatus } = useListParams();
   const filter = queue || !STATUSES.includes(status) ? "" : status;
 
@@ -41,7 +43,7 @@ const AdminLawyers = ({ queue = false }) => {
             </Link>
           )],
           ["email", (l) => l.email],
-          ["specialization", (l) => l.specialization || "–"],
+          ["specialization", (l) => areaName(l.specialization) || "–"],
           ["barNumber", (l) => l.bar_number || "–"],
           ["status", (l) => (
             <>
