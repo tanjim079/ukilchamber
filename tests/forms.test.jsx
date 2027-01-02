@@ -118,16 +118,18 @@ describe('lawyer pages', () => {
   });
 });
 
-it('the contact form accepts nothing and claims nothing', async () => {
-  await show('/contact');
+// Phase 6: the form works once its receiving end is approved (owner decision). Until then the
+// database says it is closed, and there is nothing to fill in. The open form: phase6Pages.test.jsx.
+it('the contact form accepts nothing and claims nothing while it is closed', async () => {
+  await api.change({ contactOpen: false });
   await api.log();
-  expect(screen.getByText(/এই ফর্ম এখনও চালু হয়নি/)).toBeTruthy();
-  for (const name of ['name', 'email', 'subject', 'message']) expect(named(name).matches(':disabled')).toBe(true);
-  const button = screen.getByText('Send Message', { selector: 'button' });
-  expect(button.matches(':disabled')).toBe(true);
-  await userEvent.click(button);
-  expect(screen.queryByText(/sent successfully/)).toBeNull();
-  expect(await api.log()).toEqual([]);
+  await show('/contact');
+  expect(await screen.findByText(/ফর্মটি এখন খোলা নেই/)).toBeTruthy();
+  for (const name of ['name', 'email', 'subject', 'message']) expect(named(name)).toBeNull();
+  expect(screen.queryByRole('button', { name: /বার্তা পাঠান/ })).toBeNull();
+  expect(screen.queryByText(/জমা হয়েছে|পাঠানো হয়েছে/)).toBeNull();
+  expect((await api.log()).filter((r) => !r.p.endsWith('/rpc/contact_form'))).toEqual([]);
+  await api.change({ contactOpen: true });
 });
 
 it('shows a payment warning in its own style', async () => {

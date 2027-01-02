@@ -64,6 +64,7 @@ export function createMockSupabase() {
         phone: '000',
       },
     ],
+    contactOpen: true, contacts: [], deletions: [], freshSignIn: true, chatCases: [],
     lawyers: [
       {
         id: L,
@@ -289,11 +290,20 @@ export function createMockSupabase() {
     const r = db.chat_reads.find((x) => x.conversation_id === c.id && x.user_id === me);
     return db.messages.filter((m) => m.conversation_id === c.id && m.sender_id !== me && (!r || inOrder(m, { created_at: r.read_at, id: r.read_id }) > 0)).length;
   };
+  const readPlace = (c, me) => { const r = db.chat_reads.find((x) => x.conversation_id === c.id && x.user_id === me); return r ? { created_at: r.read_at, id: r.read_id } : { created_at: null, id: '00000000-0000-0000-0000-000000000000' }; };
+  const moveRead = (c, me, m) => {
+    const r = db.chat_reads.find((x) => x.conversation_id === c.id && x.user_id === me);
+    if (m && !r) db.chat_reads.push({ conversation_id: c.id, user_id: me, read_at: m.created_at, read_id: m.id });
+    else if (m && inOrder(m, readPlace(c, me)) > 0) Object.assign(r, { read_at: m.created_at, read_id: m.id });
+    const unread = unreadOf(c, me), p = readPlace(c, me);
+    if (!unread) for (const n of db.notifications) if (n.user_id === me && n.kind === 'new_message' && n.booking_id === c.booking_id) n.read = true;
+    return { unread: Math.min(unread, 100), my_read: { ...p, created_at: p.created_at || '-infinity' } };
+  };
   const lastOf = (c) => db.messages.filter((m) => m.conversation_id === c.id).sort(inOrder).at(-1)?.created_at || null;
   const chatRow = (c, me) => {
     const side = c.client_id === me ? 'Client' : 'Lawyer', b = db.bookings.find((x) => x.id === c.booking_id);
     const r = db.chat_reads.find((x) => x.conversation_id === c.id && x.user_id !== me);
-    const own = { conversation_id: c.id, client_id: c.client_id, lawyer_id: c.lawyer_id, unread: unreadOf(c, me), last_message_at: lastOf(c), other_read: r ? { created_at: r.read_at, id: r.read_id } : null };
+    const own = { conversation_id: c.id, client_id: c.client_id, lawyer_id: c.lawyer_id, unread: unreadOf(c, me), my_read: { ...readPlace(c, me), created_at: readPlace(c, me).created_at || '-infinity' }, last_message_at: lastOf(c), other_read: r ? { created_at: r.read_at, id: r.read_id } : null };
     if (!b) return { booking_id: null, side, other_name: nameOf(side === 'Client' ? db.lawyers.find((l) => l.id === c.lawyer_id) : db.clients.find((x) => x.id === c.client_id)), chat_state: 'history', in_progress: false, checked_at: iso(), ...own };
     const { booking_id, ref, other_name, booking_date, booking_time, chat_state, in_progress, chat_expires_at, checked_at } = showRow(b, me);
     return { booking_id, ref, side, other_name, booking_date, booking_time, chat_state, in_progress, chat_expires_at, checked_at, ...own };
@@ -320,12 +330,15 @@ export function createMockSupabase() {
     },
     my_unread_chats: (a, me) => ({ data: db.conversations.filter((c) => theirs(c, me) && unreadOf(c, me)).length }),
     mark_chat_read(a, me) {
-      const c = chatOf(a.p_conversation, me), m = c && db.messages.find((x) => x.id === a.p_message);
-      if (!m) return refused(c ? 'message_missing' : 'chat_missing');
-      const r = db.chat_reads.find((x) => x.conversation_id === c.id && x.user_id === me);
-      if (!r) db.chat_reads.push({ conversation_id: c.id, user_id: me, read_at: m.created_at, read_id: m.id });
-      else if (inOrder(m, { created_at: r.read_at, id: r.read_id }) > 0) Object.assign(r, { read_at: m.created_at, read_id: m.id });
-      return { data: null };
+      const c = chatOf(a.p_conversation, me), [from, to] = [a.p_from, a.p_to].map((id) => c && db.messages.find((x) => x.id === id && x.conversation_id === c.id));
+      if (!from || !to) return refused(c ? 'message_missing' : 'chat_missing');
+      const others = db.messages.filter((m) => m.conversation_id === c.id && m.sender_id !== me), here = readPlace(c, me);
+      const gap = others.some((m) => inOrder(m, here) > 0 && inOrder(m, from) < 0) || others.filter((m) => inOrder(m, from) >= 0 && inOrder(m, to) <= 0).length !== a.p_count;
+      return { data: moveRead(c, me, gap ? null : to) };
+    },
+    mark_all_chat_read(a, me) {
+      const c = chatOf(a.p_conversation, me), m = c && db.messages.find((x) => x.id === a.p_to);
+      return m ? { data: moveRead(c, me, m) } : refused(c ? 'message_missing' : 'chat_missing');
     },
     my_account(a, me) {
       const admin = db.admins.find((x) => x.user_id === me);
@@ -578,6 +591,7 @@ export function createMockSupabase() {
         ...countViews(db.bookings), paid_unanswered: 0,
         reschedule: db.booking_requests.filter((x) => x.kind === 'reschedule' && x.status === 'pending').length,
         cancellation: db.booking_requests.filter((x) => x.kind === 'cancellation' && x.status === 'pending').length,
+        chat: db.chatCases.filter((c) => !c.history.length).length,
         refund: db.refund_cases.filter((x) => ['requested', 'under_review'].includes(x.status)).length,
       },
     }),
@@ -646,10 +660,68 @@ export function createMockSupabase() {
       data: page(db.admin_activity.map((h) => ({ ...h, actor: 'admin@example.test', target: nameOf(db.lawyers.find((l) => l.id === h.target_id)) })), a),
     }),
   };
-  const ANYONE = ['occupied_slots'];
+  // Phase 6: contact form, account deletion, chat after a partial refund. Only what the pages need.
+  const deletionOf = (me) => db.deletions.findLast((d) => d.user_id === me) || null;
+  const facts = (me) => ({ open: db.bookings.some((b) => [b.client_id, b.lawyer_id].includes(me) && ['pending', 'accepted'].includes(b.status)) ? { appointments: 1 } : {}, check: {}, kept: { bookings: 1, payments: 0, chats: 1, messages: 1, documents: 0 } });
+  const mine = (me) => { const d = deletionOf(me); return { data: { request: d && { id: d.id, status: d.status, version: d.version, answer: d.answer, created_at: d.created_at }, facts: facts(me), signed_in_just_now: db.freshSignIn } }; };
+  const move = (d, to, note, answer = null) => { d.history.unshift({ id: d.history.length + 1, by: 'x', from_status: d.status, to_status: to, note, created_at: iso() }); Object.assign(d, { status: to, version: d.version + 1, answer }); };
+  Object.assign(functions, {
+    contact_form: () => ({ data: { open: db.contactOpen } }),
+    submit_contact(a) {
+      if (!db.contactOpen) return refused('contact_closed');
+      if (!a.p_request_key || a.p_website) return refused('contact_refused');
+      if (a.p_email.endsWith('@bad.test')) return refused('contact_email');
+      let c = db.contacts.find((x) => x.request_key === a.p_request_key);
+      if (!c) {
+        c = { id: crypto.randomUUID(), ref: `CT-${String(db.contacts.length + 1).padStart(10, '0')}`, name: a.p_name, email: a.p_email, subject: a.p_subject, body: a.p_message, status: 'new', request_key: a.p_request_key, created_at: iso(), history: [], mail: { status: 'no_destination', attempts: 0, last_error: null } };
+        db.contacts.unshift(c);
+      }
+      return { data: { ref: c.ref } };
+    },
+    admin_contacts: (a) => cut(db.contacts.filter((c) => (!a.p_status || c.status === a.p_status) && `${c.ref} ${c.name} ${c.email} ${c.subject}`.toLowerCase().includes((a.p_search || '').toLowerCase())).map(({ body: _, history: __, ...c }) => c), a),
+    admin_contact: (a) => ({ data: db.contacts.find((c) => c.id === a.p_id) || null }),
+    set_contact_status(a) {
+      const c = db.contacts.find((x) => x.id === a.p_id);
+      if (c.status !== a.p_from) return refused('status_changed');
+      c.history.unshift({ id: c.history.length + 1, action: `contact_${a.p_to}`, created_at: iso() });
+      c.status = a.p_to;
+      return { data: null };
+    },
+    retry_contact_mail(a) { db.contacts.find((x) => x.id === a.p_id).mail.status = 'queued'; return { data: null }; },
+    my_deletion_request: (a, me) => mine(me),
+    request_deletion(a, me) {
+      if (['requested', 'under_review', 'info_needed', 'approved'].includes(deletionOf(me)?.status)) return mine(me);
+      if (!db.freshSignIn) return refused('login_again');
+      db.deletions.push({ id: crypto.randomUUID(), user_id: me, role: users[Object.keys(users).find((m) => users[m].id === me)].role, status: 'requested', version: 1, answer: null, created_at: iso(), history: [] });
+      return mine(me);
+    },
+    withdraw_deletion(a, me) { const d = deletionOf(me); if (d.version !== a.p_version) return refused('status_changed'); move(d, 'withdrawn', null); return mine(me); },
+    answer_deletion_question(a, me) { move(deletionOf(me), 'requested', a.p_note); return mine(me); },
+    admin_deletions: (a, me) => cut(db.deletions.filter((d) => a.p_status === 'all' || d.status === a.p_status || (a.p_status === 'waiting' && ['requested', 'under_review'].includes(d.status)))
+      .map(({ user_id, ...d }) => ({ ...d, name: nameOf([...db.clients, ...db.lawyers].find((x) => x.id === user_id)), own: user_id === me, needs_other_admin: d.role === 'super_admin', facts: facts(user_id) })), a),
+    review_deletion(a, me) {
+      const d = db.deletions.find((x) => x.id === a.p_id);
+      if (d.user_id === me) return refused('own_request');
+      if (d.version !== a.p_version) return refused('status_changed');
+      if (a.p_to === 'approved' && facts(d.user_id).open.appointments) return refused('deletion_blocked');
+      move(d, a.p_to, a.p_reason, ['rejected', 'info_needed'].includes(a.p_to) ? a.p_reason : null);
+      return { data: null };
+    },
+    admin_chat_decisions: (a) => cut(db.chatCases.map((c) => ({ ...c, booking: adminRow(db.bookings.find((b) => b.id === c.booking_id)), waits: !c.history.length, decision: c.history[0] || null }))
+      .filter((c) => a.p_status === 'all' || c.waits === (a.p_status === 'waiting')), a),
+    decide_chat(a) {
+      const c = db.chatCases.find((x) => x.booking_id === a.p_booking_id);
+      if ((c.history[0]?.id ?? null) !== a.p_last || c.refunds[0].id !== a.p_refund_case_id) return refused('status_changed');
+      if (!a.p_reason) return refused('reason_required');
+      c.history.unshift({ id: crypto.randomUUID(), decision: a.p_decision, reason: a.p_reason, decided_at: iso() });
+      return { data: c.history[0].id };
+    },
+  });
+
+  const ANYONE = ['occupied_slots', 'contact_form', 'submit_contact'];
   const rpc = (name, a, me, email) => {
     if (!me && !ANYONE.includes(name)) return refused('login_required');
-    if ((['review_lawyer', 'decide_cancellation', 'review_refund', 'resolve_overdue'].includes(name) || name.startsWith('admin_')) && !db.admins.some((x) => x.user_id === me)) return refused('not_an_admin');
+    if ((['review_lawyer', 'decide_cancellation', 'review_refund', 'resolve_overdue', 'set_contact_status', 'retry_contact_mail', 'review_deletion', 'decide_chat'].includes(name) || name.startsWith('admin_')) && !db.admins.some((x) => x.user_id === me)) return refused('not_an_admin');
     return functions[name](a, me, email);
   };
   return http.createServer((q, r) => {
@@ -681,6 +753,7 @@ export function createMockSupabase() {
         return s(200, l);
       }
       if (p === '/_db') return s(200, db);
+      if (p === '/_change') { Object.assign(db, J); return s(200, {}); } // whole tables, for tests
       if (p === '/_set') {
         fail = J.fail || {};
         delay = J.delay || {};
@@ -817,10 +890,10 @@ export function createMockSupabase() {
           .map((x) => ({ id: crypto.randomUUID(), created_at: new Date().toISOString(), ...x }));
         if (!q.headers.prefer?.includes('resolution') && T.some((x) => add.some((a) => a.id === x.id)))
           return s(409, { code: '23505', message: 'duplicate key' });
-        // The unique rule planned for the real database.
+        // The unique rule of the database: one chat per booking
         if (
           t === 'conversations' &&
-          T.some((x) => add.some((a) => x.client_id === a.client_id && x.lawyer_id === a.lawyer_id))
+          T.some((x) => add.some((a) => a.booking_id && x.booking_id === a.booking_id))
         )
           return s(409, { code: '23505', message: 'duplicate key' });
         const keep = q.headers.prefer?.includes('ignore-duplicates');

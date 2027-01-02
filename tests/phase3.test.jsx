@@ -140,7 +140,8 @@ describe('client', () => {
     await press(dialog(), 'অনুরোধ পাঠান');
     await screen.findByText(/অনুরোধ পাঠানো হয়েছে/);
     expect(await booking('b1')).toMatchObject({ booking_date: '2099-02-01' });
-    expect((await card('2099-02-01')).textContent).toMatch(/2099-03-02, 3:00 PM/);
+    // The list is read again after the message appears, so the new time may come a moment later.
+    await waitFor(async () => expect((await card('2099-02-01')).textContent).toMatch(/2099-03-02, 3:00 PM/));
   });
 
   it('stays honest when the payment page does not open, and never sends the amount itself', async () => {

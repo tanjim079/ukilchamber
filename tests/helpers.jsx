@@ -49,6 +49,7 @@ export async function startBackend() {
   return {
     db: () => json('/_db'),
     log: () => json('/_log'), // also clears it
+    change: (tables) => fetch(`${url}/_change`, { method: 'POST', body: JSON.stringify(tables) }),
     set: (options) => fetch(`${url}/_set`, { method: 'POST', body: JSON.stringify(options) }),
     stop: () => server.close(),
   };
