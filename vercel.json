@@ -1,6 +1,6 @@
 {
   "functions": {
-    "api/groq.py": { "includeFiles": "src/data/leaseNotes.json", "maxDuration": 45 }
+    "api/groq.py": { "includeFiles": "src/data/reviewedNotes.json", "maxDuration": 45 }
   },
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/" }

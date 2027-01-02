@@ -1,10 +1,9 @@
-"""Private legal assistant gateway. Only the five teaching notes are loaded from MCP."""
+"""Private legal assistant gateway. A note is used only after a lawyer has reviewed it."""
 import asyncio
 import json
 import os
 import re
 import sys
-import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -17,6 +16,25 @@ from starlette.applications import Starlette
 from starlette.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
 from starlette.routing import Route
+
+
+REVIEWED = Path(__file__).resolve().parents[1] / "src" / "data" / "reviewedNotes.json"
+
+
+def reviewed(rows):
+    """Only notes whose exact text was reviewed: with a name, a date and a source.
+
+    ASSISTANT_TEST_SOURCES=1 lets the unreviewed ones through. For tests, never for the website:
+    it has no effect where VERCEL is set.
+    """
+    if os.environ.get("ASSISTANT_TEST_SOURCES") == "1" and not os.environ.get("VERCEL"):
+        return rows
+    known = json.loads(REVIEWED.read_text(encoding="utf-8"))
+    def ok(number, row):
+        review = known.get(number, {}).get("review") or {}
+        return (known.get(number, {}).get("note") == row["note"] and row["urls"]
+                and review.get("by") and re.fullmatch(r"\d{4}-\d\d-\d\d", review.get("on") or ""))
+    return {n: dict(row, review=known[n]["review"]) for n, row in rows.items() if ok(n, row)}
 
 
 async def catalogue(script):
@@ -41,13 +59,12 @@ async def catalogue(script):
                 rows[number] = dict(number=number, title=data["act_title"],
                                     checked=data["source_checked_on"], urls=section["urls"],
                                     note=section["note_bn"], topic=section["topic_bn"])
-    return rows
+    return reviewed(rows)
 
 
 @asynccontextmanager
 async def lifespan(app):
     app.state.rows = await catalogue(os.environ["MCP_SERVER"])
-    app.state.counts = {}
     async with httpx.AsyncClient(timeout=30) as client:
         app.state.client = client
         yield
@@ -70,6 +87,31 @@ claims of current validity. Select all supporting section numbers. For agricultu
 leases include 117 and explain its limitation first. For an ambiguous Act request
 clarification. If unsupported, unrelated or ambiguous return empty sections and
 empty answer. Never claim that absence from the sample implies absence in law."""
+
+
+# Details of a person have no place in a question to an outside model. Shapes only: a name cannot
+# be recognised, so the page also asks people to leave names out.
+PRIVATE = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+|(?:\d[ -]?){10,}|(?:মামলা|case)(?:\s*(?:নং|নম্বর|no\.?|number))?\s*[:#-]?\s*\d+\s*[/-]", re.I)
+# A person's own affair is for a lawyer. The page says so before it asks; this is the second lock.
+PERSONAL = re.compile("আমার|আমাকে|আমাদের|আমি |মামলা|আদালত|" + r"\b(my|i|me|our|sue|court)\b", re.I)
+LIMITS = {"ai_too_fast": 429, "ai_person_limit": 429, "ai_day_limit": 429, "ai_budget": 503, "ai_off": 503}
+
+
+async def reserve(client, auth):
+    """Counts this question in the database, where every copy of this program sees it.
+
+    Gives None when it may go on, otherwise (reason, HTTP status). Without a clear yes the
+    answer is no: nothing is asked and nothing is spent.
+    """
+    try:
+        reply = await client.post(os.environ["VITE_SUPABASE_URL"].rstrip("/") + "/rest/v1/rpc/reserve_ai_call",
+                                  headers={"apikey": os.environ["VITE_SUPABASE_ANON_KEY"], "Authorization": auth}, json={})
+        if reply.status_code == 200 and isinstance(reply.json().get("left_today"), int):
+            return None
+        reason = reply.json().get("message")
+    except (httpx.HTTPError, ValueError, AttributeError):
+        reason = None
+    return (reason, LIMITS[reason]) if reason in LIMITS else ("ai_off", 503)
 
 
 def conversation(payload, rows):
@@ -167,6 +209,10 @@ async def chat(request):
                 return JSONResponse({"error": "size"}, 413)
         messages = conversation(json.loads(raw), state.rows)
         question = messages[-1]["content"]
+        if any(PRIVATE.search(m["content"]) for m in messages):
+            return JSONResponse({"error": "private"}, 400)
+        if PERSONAL.search(question):
+            return JSONResponse({"error": "case"}, 400)
     except (ValueError, KeyError, TypeError, AttributeError):
         return JSONResponse({"error": "question"}, 400)
 
@@ -177,18 +223,15 @@ async def chat(request):
         if user.status_code in (400, 401, 403):
             return JSONResponse({"error": "login"}, 401)
         user.raise_for_status()
-        uid = user.json()["id"]
-        minute = int(time.monotonic() // 60)
-        if getattr(state, "minute", None) != minute:
-            state.counts.clear()
-            state.minute = minute
-        if state.counts.get(uid, 0) >= 8:
-            return JSONResponse({"error": "limit"}, 429)
-        state.counts[uid] = state.counts.get(uid, 0) + 1
+        if not state.rows:
+            return JSONResponse({"error": "sources"}, 503)
         use_groq = request.url.path in ("/groq", "/api/groq")
         key = "GROQ_API_KEY" if use_groq else "GEMINI_API_KEY"
         if not os.getenv(key):
-            return JSONResponse({"error": "configuration"}, 503)
+            return JSONResponse({"error": "ai_off"}, 503)
+        refused = await reserve(client, auth)
+        if refused:
+            return JSONResponse({"error": refused[0]}, refused[1])
         provider = groq_answer if use_groq else generate
         result = await asyncio.wait_for(provider(client, messages, state.rows), timeout=35)
         return JSONResponse(grounded(result, state.rows, question), headers={"Cache-Control": "no-store"})
