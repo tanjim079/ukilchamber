@@ -1,4 +1,7 @@
 {
+  "git": {
+    "deploymentEnabled": { "claude/relaxed-meitner-x7on7u": false }
+  },
   "functions": {
     "api/groq.py": { "includeFiles": "src/data/reviewedNotes.json", "maxDuration": 45 }
   },
