@@ -28,6 +28,7 @@ export async function readConfig(env: Env): Promise<Config> {
   if (!["mock", "sandbox", "live"].includes(mode)) throw new ConfigError("PAYMENT_GATEWAY must be mock, sandbox or live");
   // The older switch may still be set. Two answers to "is this real money" are one too many.
   const older = env("SSL_IS_LIVE")?.trim();
+  if (older && !["true", "false"].includes(older)) throw new ConfigError("SSL_IS_LIVE must be true or false, or absent"); // "1" or "TRUE" could mean either
   if (older && (older === "true") !== (mode === "live")) throw new ConfigError("SSL_IS_LIVE contradicts PAYMENT_GATEWAY");
 
   const supabaseUrl = need("SUPABASE_URL");

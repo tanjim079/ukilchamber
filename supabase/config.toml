@@ -428,3 +428,10 @@ enabled = true
 verify_jwt = true
 import_map = "./functions/chat-file/deno.json"
 entrypoint = "./functions/chat-file/index.ts"
+
+[functions.send-mail]
+enabled = true
+# Protected by the x-job-secret header.
+verify_jwt = false
+import_map = "./functions/send-mail/deno.json"
+entrypoint = "./functions/send-mail/index.ts"

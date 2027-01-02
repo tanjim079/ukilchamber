@@ -1,4 +1,4 @@
-import { ConfigError, readConfig, type Config, type Env } from "./config.ts";
+import { ConfigError, readConfig, sha256, type Config, type Env } from "./config.ts";
 import { DbError, makeDb } from "./db.ts";
 import { makeGateway } from "./gateway.ts";
 import { makeLog } from "./log.ts";
@@ -55,4 +55,13 @@ export async function person(req: Request, { db }: Deps) {
   let body: any;
   try { body = JSON.parse(await readBody(req, 4096)); } catch (err) { throw err instanceof Refusal ? err : new Refusal("bad_request"); }
   return { id, body: body && typeof body === "object" ? body : {} };
+}
+
+// For jobs, which a schedule calls with a secret instead of a person's token. Hashes have equal
+// lengths, so the comparison tells nothing about the secret.
+export async function requireJob(req: Request, secret = "") {
+  const [a, b] = await Promise.all([sha256(secret), sha256(req.headers.get("x-reconcile-secret") || req.headers.get("x-job-secret") || "")]);
+  let different = 0;
+  for (let i = 0; i < a.length; i++) different |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  if (secret.length < 32 || different) throw new Refusal("login_required", 401);
 }
