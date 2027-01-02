@@ -1,14 +1,18 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { CONTACT, phoneLink } from '../../data/contact'
+import { useTranslation } from '../../hooks/useTranslation'
 
 const HelpCenterIcon = () => {
+    const { t } = useTranslation()
     const [isModalOpen, setIsModalOpen] = useState(false)
 
     const handleCall = () => {
-        window.location.href = "tel:+8801609-812584"
+        window.location.href = phoneLink
     }
 
     const handleEmail = () => {
-        window.location.href = "mailto:ukilchambers@gmail.com"
+        window.location.href = `mailto:${CONTACT.email}`
     }
 
 
@@ -18,7 +22,7 @@ const HelpCenterIcon = () => {
             {/* Help Center Icon */}
             <button
                 onClick={() => setIsModalOpen(true)}
-                aria-label="Contact support"
+                aria-label={t("needHelp")}
                 className="fixed top-2.5 right-[60px] w-11 h-11 lg:top-auto lg:bottom-24 lg:right-6 lg:w-12 lg:h-12 lg:shadow-lg bg-blue-600 hover:bg-blue-700 text-white rounded-full flex items-center justify-center transition-all duration-200 z-50"
             >
                 <svg
@@ -42,9 +46,10 @@ const HelpCenterIcon = () => {
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
                         <div className="flex justify-between items-center mb-4">
-                            <h2 className="text-xl font-bold text-gray-900">Need Help?</h2>
+                            <h2 className="text-xl font-bold text-gray-900">{t("needHelp")}</h2>
                             <button
                                 onClick={() => setIsModalOpen(false)}
+                                aria-label={t("closeThis")}
                                 className="text-gray-500 hover:text-gray-700"
                             >
                                 <svg
@@ -64,7 +69,7 @@ const HelpCenterIcon = () => {
                         </div>
 
                         <p className="text-gray-600 mb-6">
-                            Choose how you would like to get in touch with our support team.
+                            {t("needHelpText")}
                         </p>
 
                         <div className="space-y-4">
@@ -86,7 +91,7 @@ const HelpCenterIcon = () => {
                                         d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
                                     />
                                 </svg>
-                                <span className="text-gray-700">Call Support</span>
+                                <span className="text-gray-700">{t("callSupport")}</span>
                             </button>
 
                             {/* Email Support Button */}
@@ -107,8 +112,9 @@ const HelpCenterIcon = () => {
                                         d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
                                     />
                                 </svg>
-                                <span className="text-gray-700">Email Support</span>
+                                <span className="text-gray-700">{t("emailSupport")}</span>
                             </button>
+                            <Link to="/contact" onClick={() => setIsModalOpen(false)} className="block w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">{t("contactForm")}</Link>
                         </div>
                     </div>
                 </div>

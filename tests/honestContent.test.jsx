@@ -20,7 +20,7 @@ it('a lawyer card shows real values, and says so when there are none', async () 
   await show('/lawyers');
   const complete = await card('Test Lawyer');
   expect(complete.getByText('৳700')).toBeTruthy();
-  expect(complete.getByText('Available')).toBeTruthy();
+  expect(complete.getByText('সাপ্তাহিক সময় দেওয়া আছে')).toBeTruthy();
   const incomplete = await card('Nofee Lawyer');
   expect(incomplete.getByText('ফি জানানো হয়নি')).toBeTruthy();
   for (const c of [complete, incomplete]) {
@@ -32,7 +32,7 @@ it('a lawyer card shows real values, and says so when there are none', async () 
 it('a lawyer profile does not show a zero rating or fee', async () => {
   await show(`/lawyers/${IDS.lawyerWithoutFee}`);
   expect(await screen.findByText('এখনও রিভিউ নেই')).toBeTruthy();
-  expect(screen.getByText(/Consultation Fee/).textContent).toBe('Consultation Fee: ফি জানানো হয়নি');
+  expect(screen.getByText(/পরামর্শ ফি/).textContent).toBe('পরামর্শ ফি: ফি জানানো হয়নি');
 });
 
 it.each(['en', 'bn'])('public pages make no unsupported claim (%s)', async (language) => {
@@ -42,7 +42,7 @@ it.each(['en', 'bn'])('public pages make no unsupported claim (%s)', async (lang
     // Open every answer, one at a time, and read them all.
     let text = document.body.textContent;
     for (const question of document.querySelectorAll('main h3, .container h3')) {
-      const button = question.closest('button');
+      const button = question.closest('button') || question.querySelector('button');
       if (!button) continue;
       button.click();
       await new Promise((done) => setTimeout(done));

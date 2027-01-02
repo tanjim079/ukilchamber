@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from '../../hooks/useTranslation';
-import { Facebook, Twitter, Linkedin, ChevronRight } from 'lucide-react';
+import { Facebook, ChevronRight } from 'lucide-react';
+import { CONTACT } from '../../data/contact';
 import logo from '../../assets/logo-light.png'
 const Footer = () => {
   const { t } = useTranslation();
@@ -12,11 +13,6 @@ const Footer = () => {
           {/* Logo & Tagline Section */}
           <div className="space-y-8 xl:col-span-1 flex flex-col items-center">
             <div className="flex items-center space-x-2">
-              {/* <img
-                src="https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=128&h=128&fit=crop&auto=format"
-                alt="Logo"
-                className="h-12 w-12 rounded-lg shadow-md"
-              /> */}
               <Link to="/" className="flex items-center">
                 <img className="h-32 w-auto" src={logo} alt="Logo" />
               </Link>
@@ -26,17 +22,9 @@ const Footer = () => {
               {t('footerTagline')}
             </p>
             <div className="flex space-x-6 justify-center mt-6">
-              <a href="#" className="text-gray-400 hover:text-blue-500 transition-colors duration-300 transform hover:scale-110">
+              <a href={CONTACT.facebook} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-blue-500 transition-colors duration-300 transform hover:scale-110">
                 <span className="sr-only">Facebook</span>
                 <Facebook className="h-8 w-8" />
-              </a>
-              <a href="#" className="text-gray-400 hover:text-blue-400 transition-colors duration-300 transform hover:scale-110">
-                <span className="sr-only">Twitter</span>
-                <Twitter className="h-8 w-8" />
-              </a>
-              <a href="#" className="text-gray-400 hover:text-blue-600 transition-colors duration-300 transform hover:scale-110">
-                <span className="sr-only">LinkedIn</span>
-                <Linkedin className="h-8 w-8" />
               </a>
             </div>
           </div>

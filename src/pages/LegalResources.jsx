@@ -1,4 +1,5 @@
-import { FaGavel, FaBriefcase, FaUsers, FaHome, FaBalanceScale } from 'react-icons/fa'; // Font Awesome icons
+import { Link } from 'react-router-dom';
+import { FaGavel, FaBriefcase, FaHome, FaBalanceScale } from 'react-icons/fa'; // Font Awesome icons
 import { MdChildCare, MdBusinessCenter, MdSecurity, MdAddCircle } from 'react-icons/md'; // Material Design icons
 import { useTranslation } from '../hooks/useTranslation'; // Importing translation hook
 
@@ -14,7 +15,7 @@ const LegalResources = () => {
     {
       category: t('CriminalLaw'),
       icon: <FaGavel className="w-8 h-8 text-blue-600" />, // Using Font Awesome icon for Criminal Law
-      topics: [t('CriminalDefense'), t('DUI'), t('DrugOffenses'), t('WhiteCollarCrime'), t('Appeals')],
+      topics: [t('CriminalDefense'), t('Appeals')],
     },
     {
       category: t('BusinessLaw'),
@@ -34,42 +35,22 @@ const LegalResources = () => {
     {
       category: t('LaborEmploymentLaw'),
       icon: <MdBusinessCenter className="w-8 h-8 text-blue-600" />, // Using Material Design icon for Labor Law
-      topics: [t('EmploymentContracts'), t('WageHourLaws'), t('WorkplaceDiscrimination'), t('Unions'), t('EmployeeRights')],
+      topics: [t('EmploymentContracts'), t('WorkplaceDiscrimination'), t('Unions'), t('EmployeeRights')],
     },
     {
       category: t('ImmigrationLaw'),
       icon: <MdSecurity className="w-8 h-8 text-blue-600" />, // Using Material Design icon for Immigration Law
-      topics: [t('Visas'), t('GreenCards'), t('Citizenship'), t('WorkPermits'), t('DeportationDefense')],
-    },
-    {
-      category: t('PersonalInjuryLaw'),
-      icon: <FaUsers className="w-8 h-8 text-blue-600" />, // Using Font Awesome icon for Personal Injury Law
-      topics: [t('CarAccidents'), t('MedicalMalpractice'), t('SlipFall'), t('ProductLiability'), t('WorkplaceInjuries')],
+      topics: [t('Visas'), t('Citizenship'), t('WorkPermits')],
     },
     {
       category: t('TaxLaw'),
       icon: <FaBalanceScale className="w-8 h-8 text-blue-600" />, // Using Font Awesome icon for Tax Law
-      topics: [t('TaxPlanning'), t('TaxPreparation'), t('TaxLitigation'), t('IRSIssues'), t('EstateTaxes')],
+      topics: [t('TaxPlanning'), t('TaxPreparation'), t('TaxLitigation')],
     },
     {
       category: t('EstatePlanningLaw'),
       icon: <MdAddCircle className="w-8 h-8 text-blue-600" />, // Using Material Design icon for Estate Planning Law
-      topics: [t('Wills'), t('Trusts'), t('Probate'), t('PowerOfAttorney'), t('EstateTaxes')],
-    },
-  ];
-
-  const commonQuestions = [
-    {
-      question: t('WhatShouldIDoAfterCarAccident'),
-      answer: t('EnsureSafety'),
-    },
-    {
-      question: t('DoINeedAWill'),
-      answer: t('YesHavingAWillIsImportant'),
-    },
-    {
-      question: t('WhatAreMyRightsAsTenant'),
-      answer: t('TenantsRights'),
+      topics: [t('Wills'), t('PowerOfAttorney')],
     },
   ];
 
@@ -88,6 +69,7 @@ const LegalResources = () => {
       {/* Practice Areas */}
       <div className="mb-16">
         <h2 className="text-4xl font-semibold text-center mb-12 text-blue-800">{t('PracticeAreas')}</h2>
+        <p className="text-center text-gray-600 mb-8">{t("areasIntro")}</p>
         <div className="grid md:grid-cols-3 gap-10">
           {resources.map((resource) => (
             <div key={resource.category} className="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
@@ -108,31 +90,18 @@ const LegalResources = () => {
         </div>
       </div>
 
-      {/* Common Legal Questions */}
-      <div className="bg-gray-50 py-16 rounded-xl">
-        <h2 className="text-4xl font-semibold text-center mb-12 text-blue-800">{t('CommonLegalQuestions')}</h2>
-        <div className="max-w-4xl mx-auto space-y-8">
-          {commonQuestions.map((item) => (
-            <div key={item.question} className="bg-white p-8 rounded-lg shadow-lg">
-              <h3 className="text-2xl font-semibold mb-3 text-blue-700">{item.question}</h3>
-              <p className="text-lg text-gray-600">{item.answer}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* Call to Action */}
       <div className="text-center mt-16">
         <h2 className="text-3xl font-semibold mb-6">{t('NeedProfessionalLegalHelp')}</h2>
         <p className="text-xl text-gray-600 mb-8">
           {t('OurNetworkOfExperiencedLawyers')}
         </p>
-        <a
-          href="/lawyers"
+        <Link
+          to="/lawyers"
           className="inline-flex items-center px-6 py-3 border border-transparent text-lg font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700"
         >
           {t('FindALawyerNow')}
-        </a>
+        </Link>
       </div>
     </div>
   );
